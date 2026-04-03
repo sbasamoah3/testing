@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISF PRO — Investment Screening Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   BLOOMBERG TERMINAL — DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root{
+  --blk:#000;--bg1:#090909;--bg2:#111;--bg3:#181818;--bg4:#1F1F1F;
+  --b1:#1E1E1E;--b2:#2A2A2A;--b3:#363636;
+  --org:#FF6600;--org2:#FF8800;--org-d:rgba(255,102,0,.13);--org-f:rgba(255,102,0,.05);
+  --grn:#00FF00;--grn-d:rgba(0,255,0,.09);
+  --red:#FF3333;--red-d:rgba(255,51,51,.10);
+  --yel:#FFD700;--yel-d:rgba(255,215,0,.10);
+  --cyn:#00BFFF;--cyn-d:rgba(0,191,255,.10);
+  --mag:#FF69B4;--mag-d:rgba(255,105,180,.10);
+  --wht:#FFF;--g1:#BBBBB;--g2:#888;--g3:#555;--g4:#333;--g5:#1C1C1C;
+  --pass:#00FF00;--warn:#FFD700;--fail:#FF3333;
+  --topbar:48px;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--blk);color:var(--wht);font-family:'IBM Plex Sans',sans-serif;font-size:13px;display:flex;flex-direction:column;}
+
+/* Scanlines */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.04) 3px,rgba(0,0,0,.04) 4px);
+  animation:scanlines 8s linear infinite;}
+@keyframes scanlines{from{background-position:0 0}to{background-position:0 100%}}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulseOrg{0%,100%{box-shadow:0 0 0 0 rgba(255,102,0,.4)}50%{box-shadow:0 0 0 6px rgba(255,102,0,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes barGrow{from{width:0}to{width:var(--w)}}
+@keyframes countUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.anim-fade{animation:fadeIn .3s var(--ease) both;}
+.anim-slide{animation:slideIn .25s var(--ease) both;}
+
+/* ─────────────────────────────────────
+   AUTH SCREENS
+───────────────────────────────────── */
+#auth-screen{
+  position:fixed;inset:0;z-index:500;
+  background:var(--blk);
+  display:flex;align-items:stretch;
+}
+#auth-screen.hidden{display:none;}
+
+.auth-left{
+  width:420px;flex-shrink:0;
+  background:var(--bg1);
+  border-right:1px solid var(--b1);
+  display:flex;flex-direction:column;
+  padding:0;overflow:hidden;
+}
+.auth-brand{
+  padding:32px 36px 28px;
+  border-bottom:2px solid var(--org);
+  background:#000;
+}
+.auth-logo{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:22px;font-weight:600;color:var(--org);
+  letter-spacing:.1em;line-height:1;
+}
+.auth-tagline{font-size:11px;color:var(--g3);margin-top:5px;letter-spacing:.12em;font-family:'IBM Plex Mono',monospace;}
+.auth-body{flex:1;overflow-y:auto;padding:28px 36px;}
+.auth-tab-row{display:flex;margin-bottom:28px;border-bottom:1px solid var(--b1);}
+.auth-tab{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;padding:10px 20px;cursor:pointer;color:var(--g3);
+  border-bottom:2px solid transparent;transition:all .18s;
+}
+.auth-tab.active{color:var(--org);border-bottom-color:var(--org);}
+.auth-form{display:none;}
+.auth-form.active{display:block;animation:fadeIn .25s var(--ease);}
+.auth-label{
+  display:block;font-family:'IBM Plex Mono',monospace;font-size:9px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--org);margin-bottom:5px;
+}
+.auth-input{
+  width:100%;background:#0A0A0A;border:1px solid var(--b2);
+  padding:9px 12px;color:var(--wht);font-family:'IBM Plex Mono',monospace;font-size:12px;
+  transition:border-color .15s;margin-bottom:14px;
+}
+.auth-input:focus{outline:none;border-color:var(--org);background:#0F0F0F;}
+.auth-section-title{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--g3);margin:18px 0 12px;
+  display:flex;align-items:center;gap:8px;
+}
+.auth-section-title::after{content:'';flex:1;height:1px;background:var(--b1);}
+
+/* Role selector cards */
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;}
+.role-card{
+  background:#0A0A0A;border:1px solid var(--b2);
+  padding:12px 14px;cursor:pointer;transition:all .18s;position:relative;
+}
+.role-card:hover{border-color:var(--b3);background:#111;}
+.role-card.selected{border-color:var(--org);background:var(--org-f);}
+.role-card.selected::before{
+  content:'✓';position:absolute;top:7px;right:8px;
+  font-size:10px;color:var(--org);font-family:'IBM Plex Mono',monospace;
+}
+.role-name{font-size:12px;font-weight:600;color:var(--wht);margin-bottom:3px;}
+.role-card.selected .role-name{color:var(--org);}
+.role-desc{font-size:10px;color:var(--g3);line-height:1.4;}
+.role-badge{
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.1em;
+  padding:2px 6px;margin-bottom:6px;display:inline-block;
+}
+.rb-analyst{background:var(--cyn-d);color:var(--cyn);border:1px solid rgba(0,191,255,.2);}
+.rb-associate{background:var(--grn-d);color:var(--grn);border:1px solid rgba(0,255,0,.2);}
+.rb-vp{background:var(--yel-d);color:var(--yel);border:1px solid rgba(255,215,0,.2);}
+.rb-director{background:var(--org-d);color:var(--org);border:1px solid rgba(255,102,0,.2);}
+.rb-md{background:var(--mag-d);color:var(--mag);border:1px solid rgba(255,105,180,.2);}
+
+.auth-btn{
+  width:100%;background:var(--org);color:#000;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;padding:12px;border:none;cursor:pointer;
+  transition:all .15s;margin-top:4px;
+}
+.auth-btn:hover{background:var(--org2);}
+.auth-btn:active{transform:scale(.99);}
+.auth-error{
+  background:var(--red-d);border:1px solid rgba(255,51,51,.3);
+  color:var(--red);font-size:11px;padding:8px 12px;margin-bottom:12px;
+  font-family:'IBM Plex Mono',monospace;display:none;
+}
+.auth-error.show{display:block;animation:fadeIn .2s;}
+.auth-footer{padding:20px 36px;border-top:1px solid var(--b1);}
+.auth-users-list{margin-top:8px;}
+.auth-user-chip{
+  display:flex;align-items:center;gap:8px;padding:7px 10px;
+  background:#0A0A0A;border:1px solid var(--b1);margin-bottom:5px;
+  cursor:pointer;transition:border-color .14s;
+}
+.auth-user-chip:hover{border-color:var(--org);}
+.auc-name{font-size:12px;font-weight:500;color:var(--wht);}
+.auc-role{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);letter-spacing:.1em;}
+
+/* Auth right — info panel */
+.auth-right{
+  flex:1;display:flex;flex-direction:column;justify-content:center;
+  padding:60px 80px;background:#000;
+  background-image:
+    linear-gradient(rgba(255,102,0,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,102,0,.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  position:relative;overflow:hidden;
+}
+.auth-right::before{
+  content:'ISF';position:absolute;
+  font-family:'IBM Plex Mono',monospace;font-size:320px;font-weight:700;
+  color:rgba(255,102,0,.03);right:-60px;bottom:-80px;line-height:1;
+  pointer-events:none;letter-spacing:-.05em;
+}
+.auth-hero-tag{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--org);margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.auth-hero-tag::before{content:'';width:24px;height:1px;background:var(--org);}
+.auth-hero-title{
+  font-size:42px;font-weight:700;color:var(--wht);line-height:1.1;
+  margin-bottom:20px;letter-spacing:-.01em;
+}
+.auth-hero-title span{color:var(--org);}
+.auth-hero-sub{font-size:14px;color:var(--g3);line-height:1.8;max-width:480px;margin-bottom:40px;}
+.feature-list{display:flex;flex-direction:column;gap:12px;}
+.feature-item{display:flex;align-items:flex-start;gap:12px;}
+.fi-icon{
+  width:28px;height:28px;background:var(--org-d);border:1px solid rgba(255,102,0,.25);
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px;
+}
+.fi-text{font-size:12px;color:var(--g2);line-height:1.5;}
+.fi-text strong{color:var(--wht);}
+
+/* Ticker strip */
+.auth-ticker{
+  position:absolute;bottom:0;left:0;right:0;
+  height:28px;background:var(--org);
+  display:flex;align-items:center;overflow:hidden;
+}
+.ticker-content{
+  display:flex;gap:0;white-space:nowrap;
+  animation:ticker 30s linear infinite;
+}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker-item{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;
+  color:#000;padding:0 20px;border-right:1px solid rgba(0,0,0,.2);
+  letter-spacing:.06em;
+}
+
+/* ─────────────────────────────────────
+   MAIN APP
+───────────────────────────────────── */
+#app{display:flex;flex-direction:column;height:100%;opacity:0;transition:opacity .3s;}
+#app.visible{opacity:1;}
+
+/* ── TOPBAR ── */
+#topbar{
+  height:var(--topbar);flex-shrink:0;
+  background:#000;border-bottom:2px solid var(--org);
+  display:flex;align-items:stretch;z-index:50;
+}
+.tb-brand{
+  display:flex;align-items:center;gap:0;
+  padding:0 20px;background:var(--org);
+  border-right:1px solid var(--org2);flex-shrink:0;cursor:pointer;
+}
+.tb-logo{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;color:#000;letter-spacing:.12em;}
+.tb-ver{font-family:'IBM Plex Mono',monospace;font-size:8px;color:rgba(0,0,0,.5);margin-top:1px;letter-spacing:.1em;}
+.tb-nav{display:flex;align-items:stretch;flex:1;overflow-x:auto;}
+.tb-nav::-webkit-scrollbar{display:none;}
+.nav-item{
+  display:flex;align-items:center;gap:6px;padding:0 14px;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--g3);cursor:pointer;border-bottom:2px solid transparent;
+  transition:all .15s;white-space:nowrap;position:relative;
+}
+.nav-item:hover{color:var(--g2);background:rgba(255,102,0,.03);}
+.nav-item.active{color:var(--org);border-bottom-color:var(--org);background:var(--org-f);}
+.nav-item .nav-badge{
+  font-size:8px;padding:1px 5px;background:var(--bg3);color:var(--g3);
+  font-family:'IBM Plex Mono',monospace;margin-left:2px;
+}
+.nav-item.active .nav-badge{background:var(--org-d);color:var(--org);}
+.nav-lock{font-size:9px;opacity:.4;margin-left:2px;}
+.tb-right{
+  display:flex;align-items:center;gap:0;margin-left:auto;
+  border-left:1px solid var(--b1);
+}
+.tb-user{
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  cursor:pointer;transition:background .15s;border-right:1px solid var(--b1);
+}
+.tb-user:hover{background:var(--bg1);}
+.tb-avatar{
+  width:26px;height:26px;background:var(--org);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:#000;flex-shrink:0;
+}
+.tb-user-info{display:flex;flex-direction:column;}
+.tb-user-name{font-size:11px;font-weight:500;color:var(--wht);}
+.tb-user-role{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--g3);letter-spacing:.1em;text-transform:uppercase;}
+.tb-clock{
+  padding:0 14px;font-family:'IBM Plex Mono',monospace;
+  font-size:10px;color:var(--g3);display:flex;flex-direction:column;align-items:center;gap:1px;
+}
+.tb-logout{
+  padding:0 14px;font-family:'IBM Plex Mono',monospace;font-size:9px;
+  color:var(--g3);cursor:pointer;letter-spacing:.08em;border:none;background:none;
+  transition:color .15s;text-transform:uppercase;
+}
+.tb-logout:hover{color:var(--red);}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--grn);box-shadow:0 0 5px var(--grn);animation:pulseOrg 2s infinite;}
+
+/* ── VIEWS ── */
+#body{flex:1;overflow:hidden;display:flex;}
+#content{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.view{display:none;flex:1;overflow:hidden;}
+.view.active{display:flex;flex-direction:column;animation:fadeIn .22s var(--ease);}
+.view-scroll{flex:1;overflow-y:auto;padding:22px 24px;}
+.view-scroll::-webkit-scrollbar{width:4px;}
+.view-scroll::-webkit-scrollbar-thumb{background:var(--b2);}
+.view-scroll::-webkit-scrollbar-thumb:hover{background:var(--org);}
+
+/* ─────────────────────────────────────
+   COMMON COMPONENTS
+───────────────────────────────────── */
+.btn{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;
+  padding:7px 14px;cursor:pointer;border:1px solid var(--b2);
+  background:transparent;color:var(--g2);text-transform:uppercase;
+  transition:all .15s;white-space:nowrap;
+}
+.btn:hover{border-color:var(--org);color:var(--org);}
+.btn.primary{background:var(--org);color:#000;border-color:var(--org);font-weight:600;}
+.btn.primary:hover{background:var(--org2);}
+.btn.grn{background:var(--grn-d);border-color:rgba(0,255,0,.3);color:var(--grn);}
+.btn.grn:hover{background:rgba(0,255,0,.15);}
+.btn.sm{padding:4px 10px;font-size:8px;}
+.btn.danger{border-color:rgba(255,51,51,.3);color:var(--red);}
+.btn.danger:hover{background:var(--red-d);border-color:var(--red);}
+
+.panel{background:var(--bg2);border:1px solid var(--b1);overflow:hidden;}
+.panel-hd{
+  background:var(--bg1);border-bottom:1px solid var(--org);
+  padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+}
+.panel-title{
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--org);font-weight:500;
+}
+.panel-action{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--grn);cursor:pointer;text-transform:uppercase;letter-spacing:.08em;}
+.panel-action:hover{text-decoration:underline;}
+
+.page-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;}
+.page-title{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--wht);letter-spacing:.04em;}
+.page-sub{font-size:11px;color:var(--g3);margin-top:4px;}
+.sect{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--g3);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.sect::after{content:'';flex:1;height:1px;background:var(--b1);}
+.sect.org{color:var(--org);}
+
+.fl{display:flex;align-items:center;}
+.g8{gap:8px;} .g12{gap:12px;}
+
+/* Form */
+.fl-label{display:block;font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--org);margin-bottom:4px;}
+.fl-input,.fl-select,.fl-textarea{
+  width:100%;background:var(--bg1);border:1px solid var(--b1);
+  padding:7px 10px;color:var(--wht);font-family:'IBM Plex Mono',monospace;font-size:11px;
+  transition:border-color .15s;
+}
+.fl-input:focus,.fl-select:focus,.fl-textarea:focus{outline:none;border-color:var(--org);background:#0A0A0A;}
+.fl-select option{background:var(--bg2);}
+.fl-textarea{resize:vertical;min-height:70px;font-family:'IBM Plex Sans',sans-serif;font-size:12px;}
+.fg{margin-bottom:10px;}
+
+/* Tags */
+.tag{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:2px 7px;letter-spacing:.06em;}
+.t-debt{background:var(--cyn-d);color:var(--cyn);border:1px solid rgba(0,191,255,.2);}
+.t-pe{background:var(--yel-d);color:var(--yel);border:1px solid rgba(255,215,0,.2);}
+.t-cis{background:var(--grn-d);color:var(--grn);border:1px solid rgba(0,255,0,.2);}
+.t-reit{background:var(--red-d);color:var(--red);border:1px solid rgba(255,51,51,.2);}
+.t-proceed{background:var(--grn-d);color:var(--grn);border:1px solid rgba(0,255,0,.2);}
+.t-caution{background:var(--yel-d);color:var(--yel);border:1px solid rgba(255,215,0,.2);}
+.t-decline{background:var(--red-d);color:var(--red);border:1px solid rgba(255,51,51,.2);}
+.t-pending{background:rgba(255,255,255,.03);color:var(--g3);border:1px solid var(--b1);}
+.t-screening{background:var(--cyn-d);color:var(--cyn);border:1px solid rgba(0,191,255,.2);}
+.t-dd{background:var(--org-d);color:var(--org);border:1px solid rgba(255,102,0,.2);}
+.t-approved{background:var(--grn-d);color:var(--grn);border:1px solid rgba(0,255,0,.2);}
+.t-declined{background:var(--red-d);color:var(--red);border:1px solid rgba(255,51,51,.2);}
+.m-s{font-family:'IBM Plex Mono',monospace;font-size:8px;font-weight:600;padding:2px 7px;}
+.ms-pass{background:var(--grn-d);color:var(--grn);}
+.ms-warn{background:var(--yel-d);color:var(--yel);}
+.ms-fail{background:var(--red-d);color:var(--red);}
+.ms-neutral{background:rgba(255,255,255,.04);color:var(--g3);}
+
+/* ─────────────────────────────────────
+   DASHBOARD
+───────────────────────────────────── */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.kpi{
+  background:var(--bg2);border:1px solid var(--b1);
+  padding:14px 16px;position:relative;overflow:hidden;
+  transition:border-color .18s;cursor:default;
+}
+.kpi:hover{border-color:var(--b2);}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi.ko::after{background:var(--org);}
+.kpi.kg::after{background:var(--grn);}
+.kpi.ky::after{background:var(--yel);}
+.kpi.kr::after{background:var(--red);}
+.kpi.kb::after{background:var(--cyn);}
+.kpi-l{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--org);margin-bottom:8px;}
+.kpi-v{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;color:var(--wht);line-height:1;}
+.kpi-s{font-size:10px;color:var(--g3);margin-top:4px;}
+.kpi-d{font-family:'IBM Plex Mono',monospace;font-size:10px;margin-top:3px;}
+.kpi-d.up{color:var(--grn);} .kpi-d.dn{color:var(--red);} .kpi-d.nt{color:var(--g3);}
+
+.dash-grid{display:grid;grid-template-columns:1fr 310px;gap:14px;margin-bottom:14px;}
+.deal-mini{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid var(--b1);cursor:pointer;transition:background .12s;}
+.deal-mini:last-child{border-bottom:none;}
+.deal-mini:hover{background:var(--bg3);}
+.dm-name{font-size:12px;font-weight:500;color:var(--wht);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dm-analyst{font-size:10px;color:var(--g3);margin-top:1px;}
+.dist-item{margin-bottom:11px;}
+.dist-meta{display:flex;justify-content:space-between;margin-bottom:4px;}
+.dist-n{font-size:11px;color:var(--g2);}
+.dist-c{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--g3);}
+.dist-track{height:2px;background:var(--b1);}
+.dist-fill{height:100%;transition:width .5s var(--ease);}
+
+/* ── SVG CHARTS ── */
+.chart-wrap{padding:12px 14px;}
+.chart-label{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--g3);margin-bottom:8px;}
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:60px;padding-bottom:20px;position:relative;border-bottom:1px solid var(--b2);}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%;justify-content:flex-end;}
+.bar-rect{width:100%;transition:height .5s var(--ease);position:relative;min-height:2px;}
+.bar-rect:hover{opacity:.8;}
+.bar-lbl{font-family:'IBM Plex Mono',monospace;font-size:7px;color:var(--g3);text-align:center;margin-top:4px;white-space:nowrap;}
+.bar-val{font-family:'IBM Plex Mono',monospace;font-size:7px;color:var(--g3);position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;}
+
+/* Sparkline SVG */
+.sparkline{display:block;overflow:visible;}
+
+/* Donut / ring chart */
+.ring-chart{position:relative;width:80px;height:80px;flex-shrink:0;}
+.ring-chart svg{display:block;}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.ring-num{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--org);line-height:1;}
+.ring-den{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--g3);}
+
+/* ─────────────────────────────────────
+   SCREEN VIEW
+───────────────────────────────────── */
+.screen-wrap{display:grid;grid-template-columns:254px 1fr;flex:1;overflow:hidden;}
+.screen-l{background:var(--bg1);border-right:1px solid var(--b1);overflow-y:auto;}
+.screen-l::-webkit-scrollbar{width:3px;}
+.screen-l::-webkit-scrollbar-thumb{background:var(--b2);}
+.screen-r{overflow-y:auto;padding:22px;}
+.screen-r::-webkit-scrollbar{width:4px;}
+.screen-r::-webkit-scrollbar-thumb{background:var(--b2);}
+.screen-r::-webkit-scrollbar-thumb:hover{background:var(--org);}
+.fs{padding:14px 16px;border-bottom:1px solid var(--b1);}
+.fst{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:var(--g3);margin-bottom:10px;}
+.seg-inp{display:none;}
+.seg-inp.active{display:block;}
+
+/* Score bar */
+.score-bar{
+  background:var(--bg2);border:1px solid var(--b1);border-top:2px solid var(--org);
+  padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:16px;
+}
+.score-info{flex:1;}
+.score-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px;}
+.sp{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:2px 8px;}
+.sp.pass{background:var(--grn-d);color:var(--grn);border:1px solid rgba(0,255,0,.2);}
+.sp.warn{background:var(--yel-d);color:var(--yel);border:1px solid rgba(255,215,0,.2);}
+.sp.fail{background:var(--red-d);color:var(--red);border:1px solid rgba(255,51,51,.2);}
+.vbadge{
+  display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;
+  padding:4px 14px;border:1px solid;letter-spacing:.06em;
+}
+.vb-proceed{color:var(--grn);border-color:rgba(0,255,0,.3);}
+.vb-caution{color:var(--yel);border-color:rgba(255,215,0,.3);}
+.vb-decline{color:var(--red);border-color:rgba(255,51,51,.3);}
+.vb-pending{color:var(--g3);border-color:var(--b1);}
+.score-meta{margin-left:auto;text-align:right;}
+.sm-row{font-size:10px;color:var(--g3);margin-bottom:2px;}
+.sm-row strong{color:var(--org);font-family:'IBM Plex Mono',monospace;}
+
+/* Metric table */
+.mt{width:100%;border-collapse:collapse;font-size:11px;}
+.mt th{
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--org);background:#000;border-bottom:1px solid var(--org);padding:8px 10px;text-align:left;
+}
+.mt td{padding:8px 10px;border-bottom:1px solid var(--b1);vertical-align:middle;}
+.mt tr:last-child td{border-bottom:none;}
+.mt tr:hover td{background:rgba(255,102,0,.02);}
+.mt tr.rp td{border-left:2px solid var(--grn);}
+.mt tr.rw td{border-left:2px solid var(--yel);}
+.mt tr.rf td{border-left:2px solid var(--red);}
+.mt tr.rn td{border-left:2px solid var(--b2);}
+.mn{font-weight:500;color:var(--wht);}
+.mf{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);margin-top:2px;}
+.mv{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--org);}
+.mr{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);}
+.mr strong{color:var(--org);}
+.mnote{font-size:10px;color:var(--g3);line-height:1.5;max-width:260px;}
+
+/* Sensitivity */
+.sens-t{width:100%;border-collapse:collapse;font-size:10px;margin-top:8px;}
+.sens-t th{font-family:'IBM Plex Mono',monospace;font-size:7px;letter-spacing:.12em;text-transform:uppercase;color:var(--org);padding:5px 8px;border:1px solid var(--b1);background:#000;text-align:center;}
+.sens-t td{padding:5px 8px;border:1px solid var(--b1);text-align:center;font-family:'IBM Plex Mono',monospace;}
+.sp-pass{background:var(--grn-d);color:var(--grn);}
+.sp-warn{background:var(--yel-d);color:var(--yel);}
+.sp-fail{background:var(--red-d);color:var(--red);}
+.sp-base{border:2px solid var(--org)!important;color:var(--org);font-weight:700;}
+
+/* ─────────────────────────────────────
+   DOC INTELLIGENCE
+───────────────────────────────────── */
+.doc-wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;overflow:hidden;}
+.doc-drop{
+  background:var(--bg1);border:1px dashed var(--b2);
+  padding:28px 20px;text-align:center;cursor:pointer;transition:all .18s;margin-bottom:12px;
+}
+.doc-drop:hover,.doc-drop.over{border-color:var(--org);background:var(--org-f);}
+.doc-drop-icon{font-size:24px;margin-bottom:8px;opacity:.4;}
+.doc-drop-title{font-size:12px;font-weight:600;color:var(--g2);margin-bottom:3px;}
+.doc-drop-sub{font-size:10px;color:var(--g3);}
+.doc-paste{
+  width:100%;background:var(--bg1);border:1px solid var(--b1);
+  padding:12px;color:var(--g2);font-family:'IBM Plex Mono',monospace;font-size:11px;
+  resize:none;min-height:220px;line-height:1.6;
+}
+.doc-paste:focus{outline:none;border-color:var(--org);}
+.doc-result{
+  background:var(--bg1);border:1px solid var(--b1);border-top:2px solid var(--org);
+  flex:1;overflow-y:auto;padding:16px;
+}
+.api-key-notice{
+  background:var(--yel-d);border:1px solid rgba(255,215,0,.2);
+  padding:10px 12px;margin-bottom:12px;
+  font-size:11px;color:var(--yel);
+  display:flex;align-items:flex-start;gap:8px;
+}
+.em-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--b1);}
+.em-row:last-child{border-bottom:none;}
+.em-lbl{font-size:11px;color:var(--g2);flex:1;}
+.em-val{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;color:var(--org);}
+.em-conf{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:1px 5px;}
+.emc-hi{background:var(--grn-d);color:var(--grn);}
+.emc-md{background:var(--yel-d);color:var(--yel);}
+.emc-lo{background:var(--red-d);color:var(--red);}
+.ai-spin{width:14px;height:14px;border:2px solid var(--b2);border-top-color:var(--org);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+.chip{background:var(--bg3);border:1px solid var(--b1);padding:4px 10px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);cursor:pointer;transition:all .14s;}
+.chip:hover,.chip.on{border-color:var(--org);color:var(--org);background:var(--org-f);}
+
+/* ─────────────────────────────────────
+   MACRO
+───────────────────────────────────── */
+.macro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+.mc{background:var(--bg2);border:1px solid var(--b1);padding:14px 16px;position:relative;overflow:hidden;}
+.mc::before{content:'';position:absolute;top:0;left:0;bottom:0;width:2px;}
+.mc.mc-org::before{background:var(--org);}
+.mc.mc-red::before{background:var(--red);}
+.mc.mc-grn::before{background:var(--grn);}
+.mc.mc-cyn::before{background:var(--cyn);}
+.mc.mc-mag::before{background:var(--mag);}
+.mc.mc-yel::before{background:var(--yel);}
+.mc-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.mc-title{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--g3);}
+.mc-src{font-size:9px;color:var(--g3);}
+.mc-edit-btn{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--g3);cursor:pointer;border:1px solid var(--b1);padding:2px 6px;background:none;}
+.mc-edit-btn:hover{border-color:var(--org);color:var(--org);}
+.mc-val{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;color:var(--wht);line-height:1;margin-bottom:3px;}
+.mc-unit{font-size:10px;color:var(--g3);}
+.mc-chg{font-family:'IBM Plex Mono',monospace;font-size:9px;margin-top:5px;}
+.mc-chg.up{color:var(--grn);} .mc-chg.dn{color:var(--red);} .mc-chg.fl{color:var(--g3);}
+.impl{background:var(--bg2);border:1px solid var(--b1);border-left:2px solid var(--org);padding:11px 14px;margin-bottom:8px;}
+.impl-hd{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.impl-title{font-size:11px;font-weight:600;color:var(--org);}
+.impl-body{font-size:10px;color:var(--g3);line-height:1.6;}
+.impl-badge{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:2px 7px;margin-left:auto;}
+.ib-tight{background:var(--red-d);color:var(--red);border:1px solid rgba(255,51,51,.2);}
+.ib-mod{background:var(--yel-d);color:var(--yel);border:1px solid rgba(255,215,0,.2);}
+.ib-ok{background:rgba(255,255,255,.03);color:var(--g3);border:1px solid var(--b1);}
+.rate-row{display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--b1);}
+.rate-row:last-child{border-bottom:none;}
+.rr-name{font-size:11px;color:var(--g2);flex:1;}
+.rr-val{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;min-width:60px;text-align:right;}
+.rr-bar{flex:1;height:2px;background:var(--b1);max-width:120px;}
+.rr-fill{height:100%;transition:width .5s var(--ease);}
+
+/* ─────────────────────────────────────
+   LIBRARY
+───────────────────────────────────── */
+.lib-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.lib-search{flex:1;min-width:150px;background:var(--bg2);border:1px solid var(--b1);padding:7px 12px;color:var(--wht);font-family:'IBM Plex Mono',monospace;font-size:11px;}
+.lib-search:focus{outline:none;border-color:var(--org);}
+.fchip{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:5px 10px;border:1px solid var(--b1);background:transparent;color:var(--g3);cursor:pointer;transition:all .14s;text-transform:uppercase;letter-spacing:.08em;}
+.fchip:hover,.fchip.on{border-color:var(--org);color:var(--org);}
+.dt{width:100%;border-collapse:collapse;}
+.dt th{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--org);padding:9px 14px;text-align:left;border-bottom:1px solid var(--org);background:#000;position:sticky;top:0;}
+.dt td{padding:10px 14px;border-bottom:1px solid var(--b1);vertical-align:middle;}
+.dt tr:hover td{background:var(--bg2);cursor:pointer;}
+.dt-n{font-weight:500;color:var(--wht);}
+.dt-a{font-size:10px;color:var(--g3);margin-top:2px;}
+.dt-sc{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--g2);}
+.dt-sc span{color:var(--org);}
+.dt-d{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);}
+.row-acts{display:flex;gap:5px;opacity:0;transition:opacity .14s;}
+.dt tr:hover .row-acts{opacity:1;}
+.ra{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:3px 8px;border:1px solid var(--b1);background:none;color:var(--g3);cursor:pointer;transition:all .12s;}
+.ra:hover{border-color:var(--org);color:var(--org);}
+.ra.del:hover{border-color:var(--red);color:var(--red);}
+
+/* ─────────────────────────────────────
+   ADMIN PANEL
+───────────────────────────────────── */
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
+.user-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--b1);transition:background .12s;}
+.user-row:last-child{border-bottom:none;}
+.user-row:hover{background:var(--bg3);}
+.ur-avatar{width:28px;height:28px;background:var(--org-d);border:1px solid rgba(255,102,0,.25);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--org);flex-shrink:0;}
+.ur-info{flex:1;min-width:0;}
+.ur-name{font-size:12px;font-weight:500;color:var(--wht);}
+.ur-email{font-size:10px;color:var(--g3);font-family:'IBM Plex Mono',monospace;}
+.ur-acts{display:flex;gap:6px;align-items:center;}
+.ur-role-sel{background:var(--bg3);border:1px solid var(--b1);color:var(--g2);font-family:'IBM Plex Mono',monospace;font-size:9px;padding:3px 7px;cursor:pointer;}
+.ur-role-sel:focus{outline:none;border-color:var(--org);}
+.admin-stat{background:var(--bg2);border:1px solid var(--b1);padding:14px 16px;}
+.as-val{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:var(--org);line-height:1;}
+.as-lbl{font-size:10px;color:var(--g3);margin-top:4px;}
+
+/* ─────────────────────────────────────
+   IC MEMO
+───────────────────────────────────── */
+.memo-wrap{display:grid;grid-template-columns:250px 1fr;flex:1;overflow:hidden;}
+.memo-l{background:var(--bg1);border-right:1px solid var(--b1);overflow-y:auto;padding:16px;}
+.memo-r{overflow-y:auto;padding:22px;}
+.memo-out{background:var(--bg1);border:1px solid var(--b1);border-top:2px solid var(--org);padding:24px;min-height:400px;font-size:12px;line-height:1.9;color:var(--g2);}
+.memo-out h2{font-size:14px;font-weight:700;color:var(--org);margin:18px 0 7px;border-bottom:1px solid var(--b1);padding-bottom:5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.06em;}
+.memo-out h3{font-size:11px;font-weight:600;color:var(--grn);margin:12px 0 4px;}
+.memo-out p{margin-bottom:7px;}
+.memo-out table{width:100%;border-collapse:collapse;margin:8px 0;}
+.memo-out th{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:6px 10px;background:#0A0A0A;border:1px solid var(--b1);color:var(--org);text-align:left;letter-spacing:.14em;text-transform:uppercase;}
+.memo-out td{font-size:11px;padding:6px 10px;border:1px solid var(--b1);color:var(--g2);}
+
+/* ─────────────────────────────────────
+   REFERENCE
+───────────────────────────────────── */
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.ref-card{background:var(--bg2);border:1px solid var(--b1);overflow:hidden;}
+.ref-hd{padding:8px 14px;background:#000;border-bottom:1px solid var(--org);display:flex;align-items:center;gap:8px;}
+.ref-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.ref-ct{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:var(--org);letter-spacing:.06em;}
+.ref-t{width:100%;border-collapse:collapse;}
+.ref-t th{font-family:'IBM Plex Mono',monospace;font-size:7px;letter-spacing:.15em;text-transform:uppercase;color:var(--g3);padding:6px 10px;border-bottom:1px solid var(--b1);background:#000;text-align:left;}
+.ref-t td{font-size:10px;padding:6px 10px;border-bottom:1px solid var(--b1);}
+.ref-t tr:last-child td{border-bottom:none;}
+.ref-t tr:nth-child(even) td{background:rgba(255,102,0,.018);}
+.rn{font-weight:500;color:var(--wht);}
+.rf2{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--g3);}
+.rp{color:var(--grn);font-family:'IBM Plex Mono',monospace;font-size:9px;}
+.rw{color:var(--yel);font-family:'IBM Plex Mono',monospace;font-size:9px;}
+.rf3{color:var(--red);font-family:'IBM Plex Mono',monospace;font-size:9px;}
+
+/* ─────────────────────────────────────
+   USER GUIDE
+───────────────────────────────────── */
+.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+.guide-card{background:var(--bg2);border:1px solid var(--b1);padding:18px;transition:border-color .18s;cursor:default;}
+.guide-card:hover{border-color:var(--org);}
+.gc-icon{font-size:22px;margin-bottom:10px;}
+.gc-title{font-size:12px;font-weight:700;color:var(--org);margin-bottom:5px;font-family:'IBM Plex Mono',monospace;letter-spacing:.04em;}
+.gc-body{font-size:11px;color:var(--g3);line-height:1.7;}
+.role-access-table{width:100%;border-collapse:collapse;margin-top:10px;}
+.rat th{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--org);padding:8px 12px;border-bottom:1px solid var(--org);background:#000;text-align:left;}
+.rat td{padding:8px 12px;border-bottom:1px solid var(--b1);font-size:11px;color:var(--g2);}
+.rat tr:hover td{background:rgba(255,102,0,.02);}
+.rat .yes{color:var(--grn);font-family:'IBM Plex Mono',monospace;font-size:10px;}
+.rat .partial{color:var(--yel);font-family:'IBM Plex Mono',monospace;font-size:10px;}
+.rat .no{color:var(--g3);font-family:'IBM Plex Mono',monospace;font-size:10px;}
+
+/* ─────────────────────────────────────
+   MODAL
+───────────────────────────────────── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;display:none;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;animation:fadeIn .2s;}
+.modal{background:var(--bg2);border:1px solid var(--b2);border-top:2px solid var(--org);width:760px;max-height:84vh;overflow-y:auto;}
+.modal::-webkit-scrollbar{width:3px;}
+.modal::-webkit-scrollbar-thumb{background:var(--org);}
+.modal-hd{padding:14px 20px;border-bottom:1px solid var(--b1);display:flex;align-items:flex-start;justify-content:space-between;}
+.modal-title{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--wht);letter-spacing:.04em;}
+.modal-sub{font-size:10px;color:var(--g3);margin-top:3px;}
+.modal-x{font-size:16px;color:var(--g3);cursor:pointer;background:none;border:none;line-height:1;padding:2px;}
+.modal-x:hover{color:var(--org);}
+.modal-body{padding:20px;}
+.modal-ft{padding:12px 20px;border-top:1px solid var(--b1);display:flex;justify-content:flex-end;gap:8px;}
+.d-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+.d-item{background:var(--bg3);border:1px solid var(--b1);padding:9px 11px;}
+.d-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--org);margin-bottom:3px;}
+.d-val{font-size:12px;font-weight:500;color:var(--wht);}
+
+/* Macro modal */
+.macro-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* ─────────────────────────────────────
+   TOAST
+───────────────────────────────────── */
+#toast{position:fixed;bottom:20px;right:20px;background:var(--bg3);border:1px solid var(--b2);padding:10px 14px;font-size:11px;color:var(--wht);transform:translateY(40px);opacity:0;transition:all .22s;z-index:999;font-family:'IBM Plex Mono',monospace;pointer-events:none;max-width:300px;}
+#toast.show{transform:translateY(0);opacity:1;}
+#toast.s{border-left:2px solid var(--grn);}
+#toast.e{border-left:2px solid var(--red);}
+#toast.i{border-left:2px solid var(--org);}
+
+/* ─────────────────────────────────────
+   ONBOARDING TOUR
+───────────────────────────────────── */
+.tour-highlight{
+  position:relative;z-index:400;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.85),0 0 0 2px var(--org);
+  animation:pulseOrg 2s infinite;
+}
+.tour-tooltip{
+  position:fixed;z-index:401;
+  background:var(--bg3);border:1px solid var(--org);border-top:2px solid var(--org);
+  padding:14px 18px;width:300px;
+  animation:fadeIn .25s;
+}
+.tour-tt-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;color:var(--org);margin-bottom:6px;letter-spacing:.06em;}
+.tour-tt-body{font-size:11px;color:var(--g2);line-height:1.6;margin-bottom:12px;}
+.tour-nav{display:flex;align-items:center;justify-content:space-between;}
+.tour-step{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);}
+
+/* Empty state */
+.empty{padding:40px 20px;text-align:center;}
+.ei{font-size:24px;opacity:.2;margin-bottom:10px;}
+.el{font-size:12px;font-weight:500;color:var(--g3);margin-bottom:4px;}
+.es{font-size:10px;color:var(--g3);opacity:.7;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo">ISF PRO</div>
+      <div class="auth-tagline">INVESTMENT SCREENING FRAMEWORK</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tab-row">
+        <div class="auth-tab active" onclick="authTab('login',this)">Sign In</div>
+        <div class="auth-tab" onclick="authTab('signup',this)">Create Account</div>
+      </div>
+
+      <!-- LOGIN -->
+      <div class="auth-form active" id="af-login">
+        <div class="auth-error" id="login-err"></div>
+        <div class="fg"><label class="auth-label">Email Address</label><input class="auth-input" id="li-email" type="email" placeholder="you@firm.com"></div>
+        <div class="fg"><label class="auth-label">Password</label><input class="auth-input" id="li-pass" type="password" placeholder="••••••••"></div>
+        <button class="auth-btn" onclick="doLogin()">▶ SIGN IN</button>
+        <div style="margin-top:14px;">
+          <div class="auth-section-title">Quick Access — Existing Users</div>
+          <div id="quick-users" class="auth-users-list"></div>
+        </div>
+      </div>
+
+      <!-- SIGNUP -->
+      <div class="auth-form" id="af-signup">
+        <div class="auth-error" id="signup-err"></div>
+        <div class="fg"><label class="auth-label">Full Name</label><input class="auth-input" id="su-name" placeholder="Samuel Mensah"></div>
+        <div class="fg"><label class="auth-label">Email Address</label><input class="auth-input" id="su-email" type="email" placeholder="you@firm.com"></div>
+        <div class="fg"><label class="auth-label">Password</label><input class="auth-input" id="su-pass" type="password" placeholder="Min. 6 characters"></div>
+        <div class="fg"><label class="auth-label">Firm Name</label><input class="auth-input" id="su-firm" placeholder="e.g. Databank Asset Management"></div>
+        <div class="auth-section-title">Select Your Role</div>
+        <div class="role-grid" id="role-grid">
+          <div class="role-card" data-role="Analyst" onclick="selectRole(this)">
+            <span class="role-badge rb-analyst">ANALYST</span>
+            <div class="role-name">Analyst</div>
+            <div class="role-desc">Screen deals, doc intelligence, metric reference</div>
+          </div>
+          <div class="role-card" data-role="Associate" onclick="selectRole(this)">
+            <span class="role-badge rb-associate">ASSOCIATE</span>
+            <div class="role-name">Associate</div>
+            <div class="role-desc">All Analyst tools + IC memo, deal export</div>
+          </div>
+          <div class="role-card" data-role="VP" onclick="selectRole(this)">
+            <span class="role-badge rb-vp">VP</span>
+            <div class="role-name">VP</div>
+            <div class="role-desc">Associate tools + approve/reject, team pipeline</div>
+          </div>
+          <div class="role-card" data-role="Director" onclick="selectRole(this)">
+            <span class="role-badge rb-director">DIRECTOR</span>
+            <div class="role-name">Director</div>
+            <div class="role-desc">VP tools + admin controls, firm analytics</div>
+          </div>
+          <div class="role-card" data-role="MD" onclick="selectRole(this)" style="grid-column:span 2;">
+            <span class="role-badge rb-md">MANAGING DIRECTOR</span>
+            <div class="role-name">MD / Partner</div>
+            <div class="role-desc">Full access — user management, system settings, all analytics</div>
+          </div>
+        </div>
+        <div class="fg"><label class="auth-label">Anthropic API Key (for Doc Intelligence)</label><input class="auth-input" id="su-apikey" placeholder="sk-ant-... (optional, enables AI extraction)"></div>
+        <button class="auth-btn" onclick="doSignup()">▶ CREATE ACCOUNT & ENTER</button>
+      </div>
+    </div>
+    <div class="auth-footer">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;color:var(--g3);text-transform:uppercase;">Data stored locally · No external servers</div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-hero-tag">Investment Screening Platform</div>
+    <div class="auth-hero-title">Institutional-grade<br>deal intelligence.<br><span>Built for Ghana.</span></div>
+    <div class="auth-hero-sub">Screen private debt, equity, CIS, and REIT deals with AI-powered document extraction, live macro indicators, and role-based analytics — all in one terminal.</div>
+    <div class="feature-list">
+      <div class="feature-item"><div class="fi-icon">⚙</div><div class="fi-text"><strong>AI Document Intelligence</strong> — Paste any financial statement and auto-extract all screening metrics instantly</div></div>
+      <div class="feature-item"><div class="fi-icon">◎</div><div class="fi-text"><strong>Ghana Macro Dashboard</strong> — Live BoG policy rate, T-bill yields, CPI, and screening implications</div></div>
+      <div class="feature-item"><div class="fi-icon">✦</div><div class="fi-text"><strong>IC Memo Generator</strong> — One-click Investment Committee memoranda from any saved screen</div></div>
+      <div class="feature-item"><div class="fi-icon">▣</div><div class="fi-text"><strong>Role-Based Access</strong> — Analyst to MD — tools and visibility gated by seniority</div></div>
+    </div>
+  </div>
+
+  <div class="auth-ticker">
+    <div class="ticker-content">
+      <span class="ticker-item">GSE COMPOSITE INDEX</span><span class="ticker-item">BoG POLICY RATE: 27.00%</span><span class="ticker-item">91-DAY T-BILL: 25.80%</span><span class="ticker-item">GHS/USD: 15.40</span><span class="ticker-item">INFLATION: 22.8%</span><span class="ticker-item">GDP GROWTH: 5.7%</span><span class="ticker-item">LENDING RATE: 34.5%</span><span class="ticker-item">2-YR GoG BOND: 28.5%</span><span class="ticker-item">PRIVATE CREDIT · PE · CIS · REIT</span>
+      <span class="ticker-item">GSE COMPOSITE INDEX</span><span class="ticker-item">BoG POLICY RATE: 27.00%</span><span class="ticker-item">91-DAY T-BILL: 25.80%</span><span class="ticker-item">GHS/USD: 15.40</span><span class="ticker-item">INFLATION: 22.8%</span><span class="ticker-item">GDP GROWTH: 5.7%</span><span class="ticker-item">LENDING RATE: 34.5%</span><span class="ticker-item">2-YR GoG BOND: 28.5%</span><span class="ticker-item">PRIVATE CREDIT · PE · CIS · REIT</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="tb-brand" onclick="nav('dashboard')">
+      <div><div class="tb-logo">ISF PRO</div><div class="tb-ver">v3.0</div></div>
+    </div>
+    <nav class="tb-nav" id="tb-nav">
+      <div class="nav-item active" data-view="dashboard" onclick="nav('dashboard',this)">⬡ Dashboard</div>
+      <div class="nav-item" data-view="screen" onclick="nav('screen',this)">◈ Screen</div>
+      <div class="nav-item" data-view="docai" onclick="nav('docai',this)">⚙ Doc Intelligence</div>
+      <div class="nav-item" data-view="macro" onclick="nav('macro',this)">◎ Macro</div>
+      <div class="nav-item" data-view="library" onclick="nav('library',this)">▣ Library<span class="nav-badge" id="lib-badge">0</span></div>
+      <div class="nav-item" data-view="memo" onclick="nav('memo',this)" data-min="Associate">✦ IC Memo</div>
+      <div class="nav-item" data-view="admin" onclick="nav('admin',this)" data-min="Director">⊞ Admin<span class="nav-lock" id="admin-lock">🔒</span></div>
+      <div class="nav-item" data-view="guide" onclick="nav('guide',this)">? Guide</div>
+    </nav>
+    <div class="tb-right">
+      <div class="tb-clock" id="tb-clock"><span id="cl-time">--:--:--</span><span id="cl-date" style="font-size:8px;color:var(--g3);"></span></div>
+      <div class="tb-user" onclick="showUserMenu()">
+        <div class="tb-avatar" id="tb-avatar">?</div>
+        <div class="tb-user-info">
+          <div class="tb-user-name" id="tb-uname">—</div>
+          <div class="tb-user-role" id="tb-urole">—</div>
+        </div>
+        <div class="live-dot" style="margin-left:8px;"></div>
+      </div>
+      <button class="tb-logout" onclick="logout()">Exit</button>
+    </div>
+  </div>
+
+  <div id="body">
+  <div id="content">
+
+    <!-- ── DASHBOARD ── -->
+    <div class="view active" id="view-dashboard">
+    <div class="view-scroll">
+      <div class="page-hd">
+        <div><div class="page-title">PIPELINE OVERVIEW</div><div class="page-sub" id="dash-sub">Investment screening activity</div></div>
+        <div class="fl g8">
+          <button class="btn" onclick="startTour()">? Start Tour</button>
+          <button class="btn primary" onclick="nav('screen',document.querySelector('[data-view=screen]'))">+ New Screen</button>
+        </div>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi ko"><div class="kpi-l">Total Screened</div><div class="kpi-v" id="kpi-tot">0</div><div class="kpi-s">All-time</div></div>
+        <div class="kpi kg"><div class="kpi-l">Proceed to DD</div><div class="kpi-v" id="kpi-pro">0</div><div class="kpi-s">Clean screens</div></div>
+        <div class="kpi ky"><div class="kpi-l">Conditional</div><div class="kpi-v" id="kpi-cau">0</div><div class="kpi-s">Watch items</div></div>
+        <div class="kpi kr"><div class="kpi-l">Declined</div><div class="kpi-v" id="kpi-dec">0</div><div class="kpi-s">Failed</div></div>
+        <div class="kpi kb"><div class="kpi-l">Policy Rate</div><div class="kpi-v" id="kpi-rate">—</div><div class="kpi-s">BoG MPC</div></div>
+      </div>
+      <div class="dash-grid">
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">Recent Screens</div><div class="panel-action" onclick="nav('library',document.querySelector('[data-view=library]'))">View All →</div></div>
+          <div id="recent-list"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="panel"><div class="panel-hd"><div class="panel-title">By Segment</div></div><div style="padding:12px;" id="seg-dist"></div></div>
+          <div class="panel"><div class="panel-hd"><div class="panel-title">By Verdict</div></div><div style="padding:12px;" id="verd-dist"></div></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">Rate Snapshot</div><div class="panel-action" onclick="nav('macro',document.querySelector('[data-view=macro]'))">Full →</div></div>
+          <div id="rate-snap"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">Verdict Distribution</div></div>
+          <div class="chart-wrap" id="verdict-chart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-title">Screening Implications</div></div>
+          <div style="padding:10px;" id="dash-impl"></div>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── SCREEN ── -->
+    <div class="view" id="view-screen">
+    <div class="screen-wrap">
+      <div class="screen-l">
+        <div class="fs">
+          <div class="fst">Deal / Fund Details</div>
+          <div class="fg"><label class="fl-label">Name</label><input class="fl-input" id="sc-name" placeholder="e.g. Kumasi Steel Ltd"></div>
+          <div class="fg"><label class="fl-label">Asset Class</label>
+            <select class="fl-select" id="sc-seg" onchange="switchSeg(this.value)">
+              <option value="debt">Private Debt & DCM</option>
+              <option value="pe">Private Equity</option>
+              <option value="cis">Collective Inv. Scheme</option>
+              <option value="reit">REIT</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl-label">Analyst</label><input class="fl-input" id="sc-analyst" placeholder="Your name"></div>
+          <div class="fg"><label class="fl-label">Stage</label>
+            <select class="fl-select" id="sc-stage">
+              <option value="screening">Initial Screening</option>
+              <option value="dd">Due Diligence</option>
+              <option value="approved">IC Approved</option>
+              <option value="declined">Declined</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl-label">Sector</label>
+            <select class="fl-select" id="sc-sector">
+              <option value="">Select...</option>
+              <option>Financial Services</option><option>Consumer Goods / FMCG</option>
+              <option>Telecoms</option><option>Mining / Resources</option>
+              <option>Real Estate</option><option>Agribusiness</option>
+              <option>Energy / Utilities</option><option>Healthcare</option>
+              <option>Technology</option><option>Infrastructure</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+        <!-- DEBT -->
+        <div class="fs seg-inp active" id="inp-debt">
+          <div class="fst">Financials — GHS mn</div>
+          <div class="fg"><label class="fl-label">Total Debt</label><input class="fl-input" id="d_debt" type="number" placeholder="450"></div>
+          <div class="fg"><label class="fl-label">EBITDA</label><input class="fl-input" id="d_ebitda" type="number" placeholder="120"></div>
+          <div class="fg"><label class="fl-label">EBIT</label><input class="fl-input" id="d_ebit" type="number" placeholder="90"></div>
+          <div class="fg"><label class="fl-label">Interest Expense</label><input class="fl-input" id="d_interest" type="number" placeholder="35"></div>
+          <div class="fg"><label class="fl-label">Free Cash Flow</label><input class="fl-input" id="d_fcf" type="number" placeholder="60"></div>
+          <div class="fg"><label class="fl-label">Total Equity</label><input class="fl-input" id="d_equity" type="number" placeholder="300"></div>
+          <div class="fg"><label class="fl-label">Revenue</label><input class="fl-input" id="d_revenue" type="number" placeholder="500"></div>
+        </div>
+        <!-- PE -->
+        <div class="fs seg-inp" id="inp-pe">
+          <div class="fst">Financials — GHS mn</div>
+          <div class="fg"><label class="fl-label">Enterprise Value</label><input class="fl-input" id="pe_ev" type="number" placeholder="800"></div>
+          <div class="fg"><label class="fl-label">EBITDA</label><input class="fl-input" id="pe_ebitda" type="number" placeholder="100"></div>
+          <div class="fg"><label class="fl-label">Revenue</label><input class="fl-input" id="pe_rev" type="number" placeholder="500"></div>
+          <div class="fg"><label class="fl-label">Net Income</label><input class="fl-input" id="pe_ni" type="number" placeholder="50"></div>
+          <div class="fg"><label class="fl-label">Equity Value</label><input class="fl-input" id="pe_eq" type="number" placeholder="400"></div>
+          <div class="fg"><label class="fl-label">Revenue Growth (%)</label><input class="fl-input" id="pe_growth" type="number" placeholder="18"></div>
+          <div class="fg"><label class="fl-label">ROIC (%)</label><input class="fl-input" id="pe_roic" type="number" placeholder="22"></div>
+        </div>
+        <!-- CIS -->
+        <div class="fs seg-inp" id="inp-cis">
+          <div class="fst">Fund Metrics</div>
+          <div class="fg"><label class="fl-label">Fund NAV (GHS mn)</label><input class="fl-input" id="cis_nav" type="number" placeholder="250"></div>
+          <div class="fg"><label class="fl-label">1-Year Return (%)</label><input class="fl-input" id="cis_ret" type="number" placeholder="28"></div>
+          <div class="fg"><label class="fl-label">Benchmark Return (%)</label><input class="fl-input" id="cis_bench" type="number" placeholder="24"></div>
+          <div class="fg"><label class="fl-label">Std Deviation (%)</label><input class="fl-input" id="cis_std" type="number" placeholder="8"></div>
+          <div class="fg"><label class="fl-label">TER (%)</label><input class="fl-input" id="cis_ter" type="number" placeholder="1.5"></div>
+          <div class="fg"><label class="fl-label">Max Drawdown (%)</label><input class="fl-input" id="cis_mdd" type="number" placeholder="12"></div>
+        </div>
+        <!-- REIT -->
+        <div class="fs seg-inp" id="inp-reit">
+          <div class="fst">Financials — GHS mn</div>
+          <div class="fg"><label class="fl-label">FFO</label><input class="fl-input" id="reit_ffo" type="number" placeholder="40"></div>
+          <div class="fg"><label class="fl-label">Market Cap</label><input class="fl-input" id="reit_mc" type="number" placeholder="500"></div>
+          <div class="fg"><label class="fl-label">Annual DPS (GHS)</label><input class="fl-input" id="reit_dps" type="number" placeholder="0.85"></div>
+          <div class="fg"><label class="fl-label">Share Price (GHS)</label><input class="fl-input" id="reit_px" type="number" placeholder="12"></div>
+          <div class="fg"><label class="fl-label">NAV</label><input class="fl-input" id="reit_nav" type="number" placeholder="480"></div>
+          <div class="fg"><label class="fl-label">Total Debt</label><input class="fl-input" id="reit_debt" type="number" placeholder="200"></div>
+          <div class="fg"><label class="fl-label">Total Assets</label><input class="fl-input" id="reit_assets" type="number" placeholder="700"></div>
+          <div class="fg"><label class="fl-label">Occupancy (%)</label><input class="fl-input" id="reit_occ" type="number" placeholder="88"></div>
+        </div>
+        <div class="fs">
+          <div class="fst">Commentary</div>
+          <div class="fg"><textarea class="fl-textarea" id="sc-notes" placeholder="Key risks, structural observations, red flags..."></textarea></div>
+          <button class="btn primary" style="width:100%;margin-bottom:6px;" onclick="runScreen()">▶ RUN SCREEN</button>
+          <button class="btn" style="width:100%;" onclick="nav('docai',document.querySelector('[data-view=docai]'))">⚙ AUTO-FILL FROM DOC</button>
+        </div>
+      </div>
+      <div class="screen-r" id="screen-r">
+        <div class="empty"><div class="ei">◈</div><div class="el">Enter inputs and run screen</div><div class="es">Results with full metric breakdown appear here</div></div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── DOC INTELLIGENCE ── -->
+    <div class="view" id="view-docai">
+    <div class="view-scroll">
+      <div class="page-hd">
+        <div><div class="page-title">DOCUMENT INTELLIGENCE</div><div class="page-sub">Paste financial statements or reports — metrics are extracted and auto-filled into the screen</div></div>
+        <div class="fl g8">
+          <select class="fl-select" id="doc-seg" style="width:180px;">
+            <option value="debt">Private Debt & DCM</option>
+            <option value="pe">Private Equity</option>
+            <option value="cis">Collective Inv. Scheme</option>
+            <option value="reit">REIT</option>
+          </select>
+          <button class="btn grn" onclick="runExtract()">⚙ EXTRACT METRICS</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div class="sect org">Document Input</div>
+          <div class="doc-drop" id="drop-zone" ondragover="dov(event)" ondragleave="dol()" ondrop="dod(event)" onclick="document.getElementById('fi').click()">
+            <div class="doc-drop-icon">📄</div>
+            <div class="doc-drop-title">Drop file or click to upload</div>
+            <div class="doc-drop-sub">TXT / CSV / MD — or paste below</div>
+          </div>
+          <input type="file" id="fi" style="display:none" accept=".txt,.csv,.md" onchange="handleFile(event)">
+          <textarea class="doc-paste" id="doc-txt" placeholder="Paste financial statements, annual report extracts, fund fact sheets, key ratios, board packs...
+
+Example format:
+Revenue: GHS 485,000,000
+EBITDA: GHS 124,000,000
+EBIT: GHS 98,000,000
+Interest Expense: GHS 32,000,000
+Net Income: GHS 52,000,000
+Total Debt: GHS 380,000,000
+Total Equity: GHS 310,000,000
+Free Cash Flow: GHS 67,000,000
+
+Or paste unstructured text — the engine handles both."></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input class="fl-input" id="doc-name" placeholder="Deal name (optional)" style="flex:1;">
+            <button class="btn grn" onclick="runExtract()">Extract</button>
+          </div>
+          <div style="margin-top:10px;">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;color:var(--g3);text-transform:uppercase;margin-bottom:6px;">Load Sample</div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              <div class="chip" onclick="loadSample('debt')">Debt</div>
+              <div class="chip" onclick="loadSample('pe')">PE</div>
+              <div class="chip" onclick="loadSample('cis')">CIS</div>
+              <div class="chip" onclick="loadSample('reit')">REIT</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="sect org">Extracted Results</div>
+          <div class="doc-result" id="doc-result">
+            <div class="empty"><div class="ei">⚙</div><div class="el">Awaiting document</div><div class="es">Paste financial data and extract metrics</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── MACRO ── -->
+    <div class="view" id="view-macro">
+    <div class="view-scroll">
+      <div class="page-hd">
+        <div><div class="page-title">GHANA MACRO DASHBOARD</div><div class="page-sub" id="macro-asof">Bank of Ghana rates & macroeconomic indicators</div></div>
+        <div class="fl g8">
+          <button class="btn" onclick="openMacroEdit()">✎ Update Rates</button>
+        </div>
+      </div>
+      <div class="macro-grid" id="macro-cards"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+        <div>
+          <div class="sect org">Ghana Rate Structure</div>
+          <div class="panel" id="rate-panel"></div>
+        </div>
+        <div>
+          <div class="sect org">Screening Implications</div>
+          <div id="screen-impl"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div>
+          <div class="sect org">Yield Curve Chart</div>
+          <div class="panel"><div class="chart-wrap" id="yield-chart"></div></div>
+        </div>
+        <div>
+          <div class="sect org">Spread Analysis</div>
+          <div id="spread-grid"></div>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── LIBRARY ── -->
+    <div class="view" id="view-library">
+    <div class="view-scroll">
+      <div class="page-hd">
+        <div><div class="page-title">DEAL LIBRARY</div><div class="page-sub">All saved screening records</div></div>
+        <button class="btn primary" onclick="nav('screen',document.querySelector('[data-view=screen]'))">+ New Screen</button>
+      </div>
+      <div class="lib-toolbar">
+        <input class="lib-search" id="lib-q" placeholder="Search deals, analysts, sectors..." oninput="renderLib()">
+        <button class="fchip on" onclick="setF('all',this)">All</button>
+        <button class="fchip" onclick="setF('debt',this)">Debt</button>
+        <button class="fchip" onclick="setF('pe',this)">PE</button>
+        <button class="fchip" onclick="setF('cis',this)">CIS</button>
+        <button class="fchip" onclick="setF('reit',this)">REIT</button>
+        <button class="fchip" onclick="setF('proceed',this)" style="margin-left:6px;">Proceed</button>
+        <button class="fchip" onclick="setF('caution',this)">Caution</button>
+        <button class="fchip" onclick="setF('decline',this)">Decline</button>
+      </div>
+      <div id="lib-content"></div>
+    </div>
+    </div>
+
+    <!-- ── IC MEMO ── -->
+    <div class="view" id="view-memo">
+    <div class="memo-wrap">
+      <div class="memo-l">
+        <div class="sect org" style="margin-bottom:14px;">Memo Configuration</div>
+        <div class="fg"><label class="fl-label">Select Deal</label>
+          <select class="fl-select" id="memo-sel" onchange="previewMemo()"><option value="">— select saved deal —</option></select>
+        </div>
+        <div class="fg"><label class="fl-label">Prepared By</label><input class="fl-input" id="memo-by" placeholder="Investment Team" oninput="previewMemo()"></div>
+        <div class="fg"><label class="fl-label">Addressee</label><input class="fl-input" id="memo-to" placeholder="Investment Committee" oninput="previewMemo()"></div>
+        <div class="fg"><label class="fl-label">Recommendation</label>
+          <select class="fl-select" id="memo-rec" onchange="previewMemo()">
+            <option value="auto">Auto (from verdict)</option>
+            <option value="approve">Recommend Approval</option>
+            <option value="conditional">Conditional Approval</option>
+            <option value="decline">Recommend Decline</option>
+            <option value="defer">Defer — More DD Required</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl-label">Notes</label><textarea class="fl-textarea" id="memo-notes" oninput="previewMemo()"></textarea></div>
+        <button class="btn primary" style="width:100%;margin-bottom:6px;" onclick="genMemo()">✦ GENERATE IC MEMO</button>
+        <button class="btn" style="width:100%;" onclick="window.print()">⊞ PRINT / EXPORT</button>
+      </div>
+      <div class="memo-r">
+        <div class="sect org" style="margin-bottom:12px;">IC Memo Preview</div>
+        <div class="memo-out" id="memo-out"><div class="empty"><div class="ei">✦</div><div class="el">Select a saved deal</div><div class="es">Memo auto-formats for IC submission</div></div></div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── ADMIN ── -->
+    <div class="view" id="view-admin">
+    <div class="view-scroll">
+      <div class="page-hd">
+        <div><div class="page-title">ADMIN PANEL</div><div class="page-sub">User management, role assignment, system analytics</div></div>
+        <div class="fl g8">
+          <button class="btn danger" onclick="if(confirm('Clear ALL deals and users (keep current admin)?')){deals=[];saves();renderDashboard();toast('All data cleared','s');}">⚠ Reset All Data</button>
+        </div>
+      </div>
+      <div class="admin-grid">
+        <div><div class="sect org">System Statistics</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;" id="admin-stats"></div>
+        </div>
+        <div><div class="sect org">Deal Breakdown by Analyst</div>
+          <div class="panel" id="analyst-breakdown"></div>
+        </div>
+      </div>
+      <div class="sect org">User Management</div>
+      <div class="panel" id="user-table"></div>
+      <div class="sect org" style="margin-top:16px;">Role Permissions Matrix</div>
+      <div class="panel">
+        <table class="role-access-table rat">
+          <thead><tr><th>Feature</th><th>Analyst</th><th>Associate</th><th>VP</th><th>Director</th><th>MD</th></tr></thead>
+          <tbody>
+            <tr><td>Screen Deals</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td></tr>
+            <tr><td>Doc Intelligence</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td></tr>
+            <tr><td>Macro Dashboard</td><td class="partial">◐ View</td><td class="partial">◐ View</td><td class="yes">✓ Edit</td><td class="yes">✓ Edit</td><td class="yes">✓ Edit</td></tr>
+            <tr><td>IC Memo Generator</td><td class="no">✗ No</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td><td class="yes">✓ Full</td></tr>
+            <tr><td>Deal Library (all users)</td><td class="partial">◐ Own</td><td class="partial">◐ Own</td><td class="yes">✓ All</td><td class="yes">✓ All</td><td class="yes">✓ All</td></tr>
+            <tr><td>Approve / Reject Deals</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="yes">✓ Yes</td><td class="yes">✓ Yes</td><td class="yes">✓ Yes</td></tr>
+            <tr><td>Admin Panel</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="yes">✓ Yes</td><td class="yes">✓ Yes</td></tr>
+            <tr><td>User Management</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="no">✗ No</td><td class="partial">◐ View</td><td class="yes">✓ Full</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── GUIDE ── -->
+    <div class="view" id="view-guide">
+    <div class="view-scroll">
+      <div class="page-hd"><div><div class="page-title">USER GUIDE</div><div class="page-sub">Platform overview, workflow, and role-based feature map</div></div>
+        <button class="btn primary" onclick="startTour()">▶ Start Interactive Tour</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card"><div class="gc-icon">◈</div><div class="gc-title">1. Screen a Deal</div><div class="gc-body">Go to <strong>Screen</strong> in the top nav. Select the asset class (Debt, PE, CIS, REIT), enter financial inputs, and click Run Screen. Results appear instantly with PASS/WATCH/FLAG status on every metric, a composite score ring, and decision rule.</div></div>
+        <div class="guide-card"><div class="gc-icon">⚙</div><div class="gc-title">2. Doc Intelligence</div><div class="gc-body">Go to <strong>Doc Intelligence</strong>. Paste any financial statement, annual report, or fund fact sheet into the text area. Click Extract Metrics — the engine parses key financial figures and auto-fills the screening inputs. Then click Run Screen.</div></div>
+        <div class="guide-card"><div class="gc-icon">◎</div><div class="gc-title">3. Macro Dashboard</div><div class="gc-body">The <strong>Macro</strong> view shows live Ghana rates — BoG policy rate, T-bill yields, lending rates, CPI, GDP. Click Update Rates to enter the latest BoG data. Thresholds in all screens update dynamically with the macro context.</div></div>
+        <div class="guide-card"><div class="gc-icon">▣</div><div class="gc-title">4. Deal Library</div><div class="gc-body">All saved screens appear in the <strong>Library</strong>. Filter by segment, verdict, or search by name/analyst. Click any row to open the full deal detail modal. VPs and above see all team deals; Analysts see their own.</div></div>
+        <div class="guide-card"><div class="gc-icon">✦</div><div class="gc-title">5. IC Memo</div><div class="gc-body">Available to <strong>Associates and above</strong>. Select any saved deal and click Generate IC Memo. The platform formats a full Investment Committee memorandum with metric table, risk flags, macro context, and recommendation.</div></div>
+        <div class="guide-card"><div class="gc-icon">⊞</div><div class="gc-title">6. Admin Panel</div><div class="gc-body">Available to <strong>Directors and MDs</strong>. Manage users, assign roles, view firm-wide analytics, and access the full permissions matrix. Reset data or promote/demote users from this view.</div></div>
+      </div>
+      <div class="sect org">Role-Based Feature Access</div>
+      <div class="panel">
+        <table class="role-access-table rat">
+          <thead><tr><th>Role</th><th>Key Tools</th><th>Library Visibility</th><th>Macro</th><th>Memo</th><th>Admin</th></tr></thead>
+          <tbody>
+            <tr><td><span class="tag t-screening" style="font-size:10px;">Analyst</span></td><td>Screen, Doc Intelligence, Reference</td><td>Own deals only</td><td class="partial">View</td><td class="no">No</td><td class="no">No</td></tr>
+            <tr><td><span class="tag t-dd" style="font-size:10px;">Associate</span></td><td>All Analyst + IC Memo, Export</td><td>Own deals only</td><td class="partial">View</td><td class="yes">Full</td><td class="no">No</td></tr>
+            <tr><td><span class="tag t-approved" style="font-size:10px;">VP</span></td><td>All Associate + Approve/Reject</td><td>All team deals</td><td class="yes">Edit</td><td class="yes">Full</td><td class="no">No</td></tr>
+            <tr><td><span class="tag t-debt" style="font-size:10px;">Director</span></td><td>All VP + Admin Controls</td><td>All team deals</td><td class="yes">Edit</td><td class="yes">Full</td><td class="partial">View</td></tr>
+            <tr><td><span class="tag t-pe" style="font-size:10px;">MD / Partner</span></td><td>Full Platform Access</td><td>All team deals</td><td class="yes">Edit</td><td class="yes">Full</td><td class="yes">Full</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sect org" style="margin-top:16px;">Screening Decision Rules</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+        <div class="panel"><div class="panel-hd"><div class="panel-title">Proceed to Full DD</div></div><div style="padding:12px;font-size:11px;color:var(--g3);">0–1 FLAG, ≤2 WATCH across all quantitative metrics. Clean screen — proceed to legal, operational, and financial due diligence.</div></div>
+        <div class="panel"><div class="panel-hd" style="border-bottom-color:var(--yel);"><div class="panel-title" style="color:var(--yel);">Proceed With Conditions</div></div><div style="padding:12px;font-size:11px;color:var(--g3);">1 FLAG or 3+ WATCH. Address root cause. Require structural mitigants or enhanced monitoring covenants.</div></div>
+        <div class="panel"><div class="panel-hd" style="border-bottom-color:var(--red);"><div class="panel-title" style="color:var(--red);">Decline</div></div><div style="padding:12px;font-size:11px;color:var(--g3);">2+ FLAGS. Decline or return to originator for material restructuring. Document rationale for audit trail.</div></div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ── REFERENCE ── -->
+    <div class="view" id="view-ref">
+    <div class="view-scroll">
+      <div class="page-hd"><div><div class="page-title">METRIC REFERENCE</div><div class="page-sub">Full threshold matrix — all segments, Ghana-calibrated</div></div></div>
+      <div class="ref-grid" id="ref-content"></div>
+    </div>
+    </div>
+
+  </div><!-- /content -->
+  </div><!-- /body -->
+</div><!-- /app -->
+
+<!-- ── MODALS ── -->
+<div class="modal-bg" id="modal-bg" onclick="closeMod(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-hd"><div><div class="modal-title" id="mod-title">—</div><div class="modal-sub" id="mod-sub">—</div></div><button class="modal-x" onclick="closeMod()">✕</button></div>
+    <div class="modal-body" id="mod-body"></div>
+    <div class="modal-ft">
+      <button class="btn" id="mod-memo-btn" onclick="memoFromMod()">✦ Generate Memo</button>
+      <button class="btn danger" id="mod-del">Remove</button>
+      <button class="btn" onclick="closeMod()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="macro-modal" onclick="closeMacroMod(event)">
+  <div class="modal" onclick="event.stopPropagation()" style="width:580px;">
+    <div class="modal-hd"><div><div class="modal-title">Update Macro Indicators</div><div class="modal-sub">All rates in % — Source: Bank of Ghana</div></div><button class="modal-x" onclick="closeMacroMod()">✕</button></div>
+    <div class="modal-body">
+      <div class="macro-form">
+        <div class="fg"><label class="fl-label">BoG Policy Rate (%)</label><input class="fl-input" id="m_policy" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">91-Day T-Bill (%)</label><input class="fl-input" id="m_t91" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">182-Day T-Bill (%)</label><input class="fl-input" id="m_t182" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">364-Day T-Bill (%)</label><input class="fl-input" id="m_t364" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">2-Year GoG Bond (%)</label><input class="fl-input" id="m_bond2" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">Avg Lending Rate (%)</label><input class="fl-input" id="m_lend" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">Interbank Rate (%)</label><input class="fl-input" id="m_inter" type="number" step="0.25"></div>
+        <div class="fg"><label class="fl-label">Headline Inflation (%)</label><input class="fl-input" id="m_cpi" type="number" step="0.1"></div>
+        <div class="fg"><label class="fl-label">GDP Growth (%)</label><input class="fl-input" id="m_gdp" type="number" step="0.1"></div>
+        <div class="fg"><label class="fl-label">GHS / USD</label><input class="fl-input" id="m_usd" type="number" step="0.01"></div>
+        <div class="fg"><label class="fl-label">GHS / GBP</label><input class="fl-input" id="m_gbp" type="number" step="0.01"></div>
+        <div class="fg"><label class="fl-label">Current Account (% GDP)</label><input class="fl-input" id="m_ca" type="number" step="0.1"></div>
+      </div>
+      <div class="fg" style="margin-top:8px;"><label class="fl-label">As of (Month)</label><input class="fl-input" id="m_date" type="month"></div>
+      <div class="fg"><label class="fl-label">Source</label><input class="fl-input" id="m_src" placeholder="e.g. Bank of Ghana MPC Decision, March 2025"></div>
+    </div>
+    <div class="modal-ft"><button class="btn primary" onclick="saveMacro()">Save Indicators</button><button class="btn" onclick="closeMacroMod()">Cancel</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ── TOUR TOOLTIP ── -->
+<div class="tour-tooltip" id="tour-tip" style="display:none;">
+  <div class="tour-tt-title" id="tt-title">—</div>
+  <div class="tour-tt-body" id="tt-body">—</div>
+  <div class="tour-nav">
+    <div class="tour-step" id="tt-step">1 / 6</div>
+    <div class="fl g8">
+      <button class="btn sm" onclick="tourPrev()">← Prev</button>
+      <button class="btn primary sm" onclick="tourNext()">Next →</button>
+      <button class="btn sm" onclick="endTour()">Skip</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════ */
+let users = JSON.parse(localStorage.getItem('isf_users')||'[]');
+let deals = JSON.parse(localStorage.getItem('isf_deals')||'[]');
+let macro = JSON.parse(localStorage.getItem('isf_macro')||'null');
+let cu = null; // current user
+let libF = 'all';
+let curMod = null;
+let lastR = null;
+let tourStep = 0;
+
+function defMacro(){return{policy:27,t91:25.8,t182:26.5,t364:27.2,bond2:28.5,lend:34.5,inter:26.2,cpi:22.8,gdp:5.7,usd:15.4,gbp:19.6,ca:-2.4,date:'2025-03',src:'Bank of Ghana MPC Decision (est.)'}}
+if(!macro) macro=defMacro();
+
+function saves(){
+  localStorage.setItem('isf_deals',JSON.stringify(deals));
+  localStorage.setItem('isf_macro',JSON.stringify(macro));
+  localStorage.setItem('isf_users',JSON.stringify(users));
+  document.getElementById('lib-badge').textContent=deals.length;
+}
+saves();
+
+const ROLE_ORDER=['Analyst','Associate','VP','Director','MD'];
+function roleLevel(r){return ROLE_ORDER.indexOf(r);}
+function canAccess(minRole){if(!cu)return false;return roleLevel(cu.role)>=roleLevel(minRole);}
+
+/* ── AUTH ── */
+function authTab(t,el){
+  document.querySelectorAll('.auth-tab').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.auth-form').forEach(x=>x.classList.remove('active'));
+  document.getElementById('af-'+t).classList.add('active');
+}
+let selRole='';
+function selectRole(el){selRole=el.dataset.role;document.querySelectorAll('.role-card').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');}
+
+function doLogin(){
+  const email=document.getElementById('li-email').value.trim();
+  const pass=document.getElementById('li-pass').value;
+  const err=document.getElementById('login-err');
+  const u=users.find(x=>x.email===email&&x.pass===btoa(pass));
+  if(!u){err.textContent='Invalid email or password.';err.classList.add('show');return;}
+  err.classList.remove('show');
+  loginUser(u);
+}
+
+function doSignup(){
+  const name=document.getElementById('su-name').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const pass=document.getElementById('su-pass').value;
+  const firm=document.getElementById('su-firm').value.trim();
+  const apikey=document.getElementById('su-apikey').value.trim();
+  const err=document.getElementById('signup-err');
+  if(!name||!email||!pass){err.textContent='Name, email, and password required.';err.classList.add('show');return;}
+  if(!selRole){err.textContent='Please select your role.';err.classList.add('show');return;}
+  if(pass.length<6){err.textContent='Password must be at least 6 characters.';err.classList.add('show');return;}
+  if(users.find(x=>x.email===email)){err.textContent='Email already registered.';err.classList.add('show');return;}
+  const u={id:Date.now().toString(),name,email,pass:btoa(pass),role:selRole,firm:firm||'Investment Firm',apikey,created:new Date().toISOString()};
+  users.push(u);saves();loginUser(u);
+}
+
+function loginUser(u){
+  cu=u;
+  localStorage.setItem('isf_cu',u.id);
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  document.getElementById('tb-avatar').textContent=u.name[0].toUpperCase();
+  document.getElementById('tb-uname').textContent=u.name;
+  document.getElementById('tb-urole').textContent=u.role.toUpperCase();
+  applyRoleNav();
+  renderDashboard();
+  renderRef();
+  saves();
+  // pre-fill analyst field
+  document.getElementById('sc-analyst').value=u.name;
+}
+
+function logout(){
+  cu=null;localStorage.removeItem('isf_cu');
+  document.getElementById('auth-screen').classList.remove('hidden');
+  document.getElementById('app').classList.remove('visible');
+  renderQuickUsers();
+}
+
+function applyRoleNav(){
+  document.querySelectorAll('.nav-item[data-min]').forEach(el=>{
+    const min=el.dataset.min;
+    const ok=canAccess(min);
+    el.style.opacity=ok?'1':'0.4';
+    el.style.pointerEvents=ok?'auto':'none';
+  });
+  // Show/hide admin lock
+  const al=document.getElementById('admin-lock');
+  if(al)al.style.display=canAccess('Director')?'none':'inline';
+}
+
+function renderQuickUsers(){
+  const c=document.getElementById('quick-users');
+  if(!c)return;
+  if(!users.length){c.innerHTML='<div style="font-size:10px;color:var(--g3);text-align:center;padding:10px;">No accounts yet — create one above</div>';return;}
+  c.innerHTML=users.map(u=>`<div class="auth-user-chip" onclick="quickLogin('${u.id}')">
+    <div style="width:22px;height:22px;background:var(--org-d);border:1px solid rgba(255,102,0,.2);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:var(--org);">${u.name[0].toUpperCase()}</div>
+    <div><div class="auc-name">${u.name}</div><div class="auc-role">${u.role} · ${u.firm}</div></div>
+  </div>`).join('');
+}
+
+function quickLogin(id){
+  const u=users.find(x=>x.id===id);
+  if(u){loginUser(u);}
+}
+
+/* ── NAV ── */
+const views={dashboard:'view-dashboard',screen:'view-screen',docai:'view-docai',macro:'view-macro',library:'view-library',memo:'view-memo',admin:'view-admin',guide:'view-guide',ref:'view-ref'};
+function nav(name,el){
+  if(!cu)return;
+  // permission check
+  const minMap={memo:'Associate',admin:'Director'};
+  if(minMap[name]&&!canAccess(minMap[name])){toast(`${minMap[name]}+ role required`,'e');return;}
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById(views[name]).classList.add('active');
+  if(el)el.classList.add('active');
+  else {const el2=document.querySelector(`[data-view="${name}"]`);if(el2)el2.classList.add('active');}
+  if(name==='dashboard')renderDashboard();
+  if(name==='library')renderLib();
+  if(name==='macro')renderMacro();
+  if(name==='admin')renderAdmin();
+  if(name==='memo')popMemoSel();
+}
+
+/* ── CLOCK ── */
+function tick(){
+  const n=new Date();
+  document.getElementById('cl-time').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('cl-date').textContent=n.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+}
+setInterval(tick,1000);tick();
+
+/* ── HELPERS ── */
+function G(id){return parseFloat(document.getElementById(id)?.value)||0;}
+function S(id){return document.getElementById(id)?.value||'';}
+function ev2(v,p,w,dir){if(dir==='gte')return v>=p?'pass':v>=w?'warn':'fail';return v<=p?'pass':v<=w?'warn':'fail';}
+function sL(s){return{debt:'Private Debt & DCM',pe:'Private Equity',cis:'Collective Inv. Scheme',reit:'REIT'}[s]||s;}
+function sS(s){return{debt:'DEBT',pe:'PE',cis:'CIS',reit:'REIT'}[s]||s.toUpperCase();}
+function vS(v){return{proceed:'PROCEED',caution:'CAUTION',decline:'DECLINE',pending:'PENDING'}[v]||v.toUpperCase();}
+function vL(v){return{proceed:'Proceed to Full DD',caution:'Conditional / Watch',decline:'Decline',pending:'Pending Input'}[v]||v;}
+function stL(s){return{screening:'Screening',dd:'Due Diligence',approved:'IC Approved',declined:'Declined'}[s]||s;}
+function fD(d){return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+function toast(msg,t='s'){const el=document.getElementById('toast');el.textContent=msg;el.className='show '+t;setTimeout(()=>el.className='',3000);}
+function showUserMenu(){if(cu)toast(`${cu.name} · ${cu.role} · ${cu.firm}`,'i');}
+
+/* ── METRICS ── */
+function cDebt(){
+  const debt=G('d_debt'),eb=G('d_ebitda'),ebit=G('d_ebit'),int=G('d_interest'),fcf=G('d_fcf'),eq=G('d_equity'),rev=G('d_revenue');
+  const icr=int?ebit/int:0,lev=eb?debt/eb:0,de=eq?debt/eq:0,fcfCov=debt?(fcf/debt)*100:0,dscr=int?fcf/(int+debt*0.1):0,em=rev?(eb/rev)*100:0;
+  return[
+    {name:'Interest Coverage',f:'EBIT / Interest',v:icr,fmt:icr.toFixed(2)+'×',st:int?ev2(icr,2.5,1.5,'gte'):'neutral',pass:'≥ 2.5×',watch:'1.5×–2.4×',flag:'< 1.5×',note:`IG: 3×–5×. HY/frontier: min 2.0×. T-bill: ${macro.t91}%`},
+    {name:'DSCR',f:'FCF / Debt Service',v:dscr,fmt:dscr.toFixed(2)+'×',st:int?ev2(dscr,1.25,1.0,'gte'):'neutral',pass:'≥ 1.25×',watch:'1.0×–1.24×',flag:'< 1.0×',note:'Project finance: ≥1.2×. Infrastructure: 1.3×–1.5×.'},
+    {name:'Net Leverage',f:'Net Debt / EBITDA',v:lev,fmt:lev.toFixed(2)+'×',st:eb?ev2(lev,3,4.5,'lte'):'neutral',pass:'≤ 3.0×',watch:'3.0×–4.5×',flag:'> 4.5×',note:'IG: ≤2.5×. HY: 3×–4.5×. LBO: up to 5×–6×.'},
+    {name:'Debt / Equity',f:'Total Debt / Equity',v:de,fmt:de.toFixed(2)+'×',st:eq?ev2(de,1.5,2.5,'lte'):'neutral',pass:'≤ 1.5×',watch:'1.5×–2.5×',flag:'> 2.5×',note:'Manufacturing: 0.5×–1.5×. Utilities: up to 3×.'},
+    {name:'FCF Coverage',f:'FCF / Total Debt',v:fcfCov,fmt:fcfCov.toFixed(1)+'%',st:debt?ev2(fcfCov,15,8,'gte'):'neutral',pass:'≥ 15%',watch:'8%–14%',flag:'< 8%',note:'IG standard: ≥15%. Critical for amortising structures.'},
+    {name:'EBITDA Margin',f:'EBITDA / Revenue',v:em,fmt:em.toFixed(1)+'%',st:rev?ev2(em,25,15,'gte'):'neutral',pass:'≥ 25%',watch:'15%–24%',flag:'< 15%',note:'Tech: 30–50%. Consumer: 10–20%. Mining: 25–40%.'},
+  ];
+}
+function cPE(){
+  const ev3=G('pe_ev'),eb=G('pe_ebitda'),rev=G('pe_rev'),ni=G('pe_ni'),eq=G('pe_eq'),g=G('pe_growth'),roic=G('pe_roic');
+  const evEb=eb?ev3/eb:0,pe3=ni?eq/ni:0,evRev=rev?ev3/rev:0;
+  return[
+    {name:'EV / EBITDA',f:'EV / EBITDA',v:evEb,fmt:eb?evEb.toFixed(1)+'×':'N/A',st:eb?ev2(evEb,7,12,'lte'):'neutral',pass:'≤ 7.0×',watch:'7×–12×',flag:'> 12×',note:'Global PE: 10×–12×. Africa: 5×–9×. Tech: 15–25×+.'},
+    {name:'P/E Ratio',f:'Equity / Net Income',v:pe3,fmt:ni?pe3.toFixed(1)+'×':'N/A',st:ni?ev2(pe3,10,25,'lte'):'neutral',pass:'≤ 10×',watch:'10×–20×',flag:'> 25×',note:'EM/frontier: 8×–15×. Ghana GSE: 10×–18×.'},
+    {name:'EV / Revenue',f:'EV / Revenue',v:evRev,fmt:rev?evRev.toFixed(1)+'×':'N/A',st:rev?ev2(evRev,1.5,4,'lte'):'neutral',pass:'≤ 1.5×',watch:'1.5×–3×',flag:'> 4×',note:'Consumer: 0.5×–1.5×. Tech: 3×–10×+.'},
+    {name:'Revenue CAGR',f:'YoY Growth',v:g,fmt:g?g.toFixed(1)+'%':'N/A',st:g?ev2(g,20,10,'gte'):'neutral',pass:'≥ 20%',watch:'10%–19%',flag:'< 10%',note:`Beat Ghana inflation (${macro.cpi}%) for real expansion.`},
+    {name:'ROIC',f:'Return / Invested Capital',v:roic,fmt:roic?roic.toFixed(1)+'%':'N/A',st:roic?ev2(roic,20,12,'gte'):'neutral',pass:'≥ 20%',watch:'12%–19%',flag:'< 12%',note:'Positive ROIC–WACC spread = value creation.'},
+  ];
+}
+function cCIS(){
+  const ret=G('cis_ret'),bench=G('cis_bench'),std=G('cis_std'),ter=G('cis_ter'),mdd=G('cis_mdd');
+  const rf=macro.t91,alpha=ret-bench,sh=std?(ret-rf)/std:0;
+  return[
+    {name:'Alpha',f:'Return – Benchmark',v:alpha,fmt:alpha.toFixed(2)+'%',st:ev2(alpha,3,0,'gte'),pass:'≥ +3%',watch:'0%–3%',flag:'< 0%',note:'3-yr alpha is institutional bar. ≥2% net of fees.'},
+    {name:'Sharpe Ratio',f:`(Ret–${rf}%) / StdDev`,v:sh,fmt:sh.toFixed(2),st:std?ev2(sh,1.0,0.5,'gte'):'neutral',pass:'≥ 1.0',watch:'0.5–0.99',flag:'< 0.5',note:`Ghana Rf: ${rf}% T-bill. Use Sortino for downside risk.`},
+    {name:'TER',f:'Costs / Avg NAV',v:ter,fmt:ter?ter.toFixed(2)+'%':'N/A',st:ter?ev2(ter,1.0,2.0,'lte'):'neutral',pass:'≤ 1.0%',watch:'1.0%–2.0%',flag:'> 2.5%',note:'MMF: ≤0.5%. Equity: 1–2%. TER compounds.'},
+    {name:'Max Drawdown',f:'Peak-to-Trough NAV',v:mdd,fmt:mdd?mdd.toFixed(1)+'%':'N/A',st:mdd?ev2(mdd,10,25,'lte'):'neutral',pass:'≤ 10%',watch:'10%–25%',flag:'> 25%',note:'NPRA: cap at 10–15%. DDEP 2022: >50% for some FI.'},
+  ];
+}
+function cREIT(){
+  const ffo=G('reit_ffo'),mc2=G('reit_mc'),dps=G('reit_dps'),px=G('reit_px'),nav2=G('reit_nav'),debt2=G('reit_debt'),assets=G('reit_assets'),occ=G('reit_occ');
+  const pffo=ffo?mc2/ffo:0,dy=px?(dps/px)*100:0,pnav=nav2?mc2/nav2:0,ltv=assets?(debt2/assets)*100:0;
+  return[
+    {name:'P/FFO',f:'Market Cap / FFO',v:pffo,fmt:ffo?pffo.toFixed(1)+'×':'N/A',st:ffo?ev2(pffo,12,20,'lte'):'neutral',pass:'≤ 12×',watch:'12×–18×',flag:'> 20×',note:'Africa: 8×–12×. Global EM: 8×–14×.'},
+    {name:'Dividend Yield',f:'DPS / Share Price',v:dy,fmt:px?dy.toFixed(2)+'%':'N/A',st:px?ev2(dy,8,5,'gte'):'neutral',pass:'≥ 8%',watch:'5%–7.9%',flag:'< 5%',note:`Must exceed T-bill (${macro.t91}%) for institutional allocation.`},
+    {name:'P/NAV',f:'Market Cap / NAV',v:pnav,fmt:nav2?pnav.toFixed(2)+'×':'N/A',st:nav2?(pnav<=0.9?'pass':pnav<=1.1?'warn':'fail'):'neutral',pass:'≤ 0.9×',watch:'0.9×–1.1×',flag:'> 1.2×',note:'Discount = potential undervaluation. Premium = quality.'},
+    {name:'REIT LTV',f:'Debt / Total Assets',v:ltv,fmt:assets?ltv.toFixed(1)+'%':'N/A',st:assets?ev2(ltv,35,50,'lte'):'neutral',pass:'≤ 35%',watch:'35%–50%',flag:'> 50%',note:'SEC Ghana: max gearing 35–50%. Global avg: 30–40%.'},
+    {name:'Occupancy',f:'Leased / Total Leasable',v:occ,fmt:occ?occ.toFixed(1)+'%':'N/A',st:occ?ev2(occ,90,80,'gte'):'neutral',pass:'≥ 90%',watch:'80%–89%',flag:'< 80%',note:'Accra Grade-A office vacancy rising. Industrial resilient.'},
+  ];
+}
+
+function getMetrics(seg){if(seg==='debt')return cDebt();if(seg==='pe')return cPE();if(seg==='cis')return cCIS();return cREIT();}
+function calcV(metrics){
+  const q=metrics.filter(m=>m.st!=='neutral');
+  const pass=q.filter(m=>m.st==='pass').length,warn=q.filter(m=>m.st==='warn').length,fail=q.filter(m=>m.st==='fail').length;
+  let verdict=fail>=2?'decline':fail===1||warn>=2?'caution':q.length===0?'pending':'proceed';
+  return{pass,warn,fail,total:q.length,verdict};
+}
+
+/* ── RUN SCREEN ── */
+function switchSeg(v){
+  document.querySelectorAll('.seg-inp').forEach(el=>el.classList.remove('active'));
+  document.getElementById('inp-'+v).classList.add('active');
+  document.getElementById('screen-r').innerHTML=`<div class="empty"><div class="ei">◈</div><div class="el">Ready to screen</div></div>`;
+}
+function runScreen(){
+  const seg=S('sc-seg')||'debt';
+  const metrics=getMetrics(seg);
+  const {pass,warn,fail,total,verdict}=calcV(metrics);
+  const score=total>0?Math.round((pass/total)*100):0;
+  lastR={seg,metrics,pass,warn,fail,total,verdict,score};
+
+  const vC={proceed:getComputedStyle(document.documentElement).getPropertyValue('--grn').trim(),caution:getComputedStyle(document.documentElement).getPropertyValue('--yel').trim(),decline:getComputedStyle(document.documentElement).getPropertyValue('--red').trim(),pending:'#444'};
+  const rc=vC[verdict];
+  const circ=2*Math.PI*30,dash=(score/100)*circ;
+
+  const vLabels={proceed:'PROCEED TO FULL DD',caution:'PROCEED WITH CONDITIONS',decline:'DECLINE — MULTIPLE FLAGS',pending:'PENDING INPUT'};
+  const vClass={proceed:'vb-proceed',caution:'vb-caution',decline:'vb-decline',pending:'vb-pending'};
+
+  // Sensitivity for debt
+  let sensHtml='';
+  if(seg==='debt'){
+    const eb=G('d_ebitda'),debt3=G('d_debt');
+    if(eb&&debt3){
+      const debts=[300,350,400,450,500,600],ebitdas=[80,100,120,150,200];
+      sensHtml=`<div class="sect org" style="margin-top:18px;">Sensitivity — Net Leverage (Debt÷EBITDA)</div><div style="overflow-x:auto;"><table class="sens-t"><thead><tr><th>Debt↓ EBITDA→</th>${ebitdas.map(e=>`<th>${e}mn</th>`).join('')}</tr></thead><tbody>${debts.map(d=>`<tr><td style="color:var(--g2);text-align:left;font-size:10px;">Debt ${d}mn</td>${ebitdas.map(e=>{const lv=(d/e);const s=lv<=3?'sp-pass':lv<=4.5?'sp-warn':'sp-fail';const base=(Math.abs(d-debt3)<5&&Math.abs(e-eb)<5)?'sp-base':'';return`<td class="${s} ${base}">${lv.toFixed(1)}×</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+  }
+
+  // Verdict bar chart
+  const passW=total?Math.round(pass/total*100):0;
+  const warnW=total?Math.round(warn/total*100):0;
+  const failW=total?Math.round(fail/total*100):0;
+
+  document.getElementById('screen-r').innerHTML=`
+    <div>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--wht);letter-spacing:.04em;">${S('sc-name')||'UNNAMED DEAL'}</div>
+          <div style="font-size:10px;color:var(--g3);margin-top:3px;">${sL(seg)} · ${S('sc-sector')||'—'} · ${S('sc-analyst')||'—'} · ${new Date().toLocaleDateString('en-GB')}</div>
+        </div>
+        <button class="btn primary" onclick="saveDeal()">✦ SAVE</button>
+      </div>
+
+      <div class="score-bar">
+        <div class="ring-chart">
+          <svg width="68" height="68" viewBox="0 0 68 68">
+            <circle cx="34" cy="34" r="30" fill="none" stroke="var(--bg3)" stroke-width="5"/>
+            <circle cx="34" cy="34" r="30" fill="none" stroke="${rc}" stroke-width="5"
+              stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${circ/4}"
+              stroke-linecap="butt" transform="rotate(-90 34 34)" style="transition:stroke-dasharray .6s;"/>
+          </svg>
+          <div class="ring-center"><div class="ring-num">${score}</div><div class="ring-den">/100</div></div>
+        </div>
+        <div class="score-info">
+          <div style="font-size:10px;color:var(--g3);margin-bottom:6px;">${total} metrics evaluated</div>
+          <div class="score-pills">
+            <span class="sp pass">${pass} PASS</span>
+            <span class="sp warn">${warn} WATCH</span>
+            <span class="sp fail">${fail} FLAG</span>
+          </div>
+          <div class="vbadge ${vClass[verdict]}">${vLabels[verdict]}</div>
+        </div>
+        <div class="score-meta">
+          <div class="sm-row">Policy: <strong>${macro.policy}%</strong></div>
+          <div class="sm-row">T-91: <strong>${macro.t91}%</strong></div>
+          <div class="sm-row">CPI: <strong>${macro.cpi}%</strong></div>
+          <div style="margin-top:4px;font-size:9px;color:var(--g3);">${macro.date}</div>
+        </div>
+      </div>
+
+      <div class="sect org">Metric Breakdown</div>
+      <table class="mt">
+        <thead><tr><th>Metric</th><th>Value</th><th>Status</th><th>Pass</th><th>Watch</th><th>Flag</th><th>Benchmark</th></tr></thead>
+        <tbody>${metrics.map(m=>`<tr class="r${m.st[0]}">
+          <td><div class="mn">${m.name}</div><div class="mf">${m.f}</div></td>
+          <td><span class="mv">${m.fmt}</span></td>
+          <td><span class="m-s ms-${m.st}">${m.st.toUpperCase()}</span></td>
+          <td class="mr"><strong>${m.pass}</strong></td>
+          <td class="mr">${m.watch}</td>
+          <td class="mr" style="color:var(--red);opacity:.8;">${m.flag}</td>
+          <td class="mnote">${m.note}</td>
+        </tr>`).join('')}</tbody>
+      </table>
+      ${S('sc-notes')?`<div class="sect org" style="margin-top:16px;">Commentary</div><div style="background:var(--bg1);border:1px solid var(--b1);padding:12px;font-size:12px;color:var(--g2);line-height:1.8;">${S('sc-notes')}</div>`:''}
+      ${sensHtml}
+      <div style="background:var(--bg1);border:1px solid var(--b1);border-left:2px solid var(--org);padding:10px 14px;margin-top:14px;">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--org);letter-spacing:.12em;">DECISION RULE  </span>
+        <span style="font-size:11px;color:var(--g3);">${fail>=2?'Two or more FLAGS. Decline or require material structural mitigants.':fail===1||warn>=2?'One FLAG or multiple WATCHes. Structural mitigants or enhanced monitoring required.':'Clean screen. Proceed to full legal, operational, and financial due diligence.'}</span>
+      </div>
+    </div>`;
+}
+
+function saveDeal(){
+  if(!lastR||!cu){toast('Run screen first','e');return;}
+  const d={id:Date.now().toString(),uid:cu.id,uname:cu.name,name:S('sc-name')||'Unnamed',seg:lastR.seg,sector:S('sc-sector'),analyst:S('sc-analyst'),stage:S('sc-stage')||'screening',date:new Date().toISOString(),verdict:lastR.verdict,pass:lastR.pass,warn:lastR.warn,fail:lastR.fail,total:lastR.total,score:lastR.score,notes:S('sc-notes'),metrics:lastR.metrics,macroSnap:{policy:macro.policy,t91:macro.t91,cpi:macro.cpi,date:macro.date}};
+  deals.unshift(d);saves();toast(`"${d.name}" saved`,'s');
+}
+
+/* ── DASHBOARD ── */
+function renderDashboard(){
+  if(!cu)return;
+  const myDeals=canAccess('VP')?deals:deals.filter(d=>d.uid===cu.id);
+  const tot=myDeals.length,pro=myDeals.filter(d=>d.verdict==='proceed').length,cau=myDeals.filter(d=>d.verdict==='caution').length,dec=myDeals.filter(d=>d.verdict==='decline').length;
+  document.getElementById('kpi-tot').textContent=tot;
+  document.getElementById('kpi-pro').textContent=pro;
+  document.getElementById('kpi-cau').textContent=cau;
+  document.getElementById('kpi-dec').textContent=dec;
+  document.getElementById('kpi-rate').textContent=macro.policy+'%';
+  document.getElementById('dash-sub').textContent=`Investment screening activity · ${cu.firm} · ${macro.date} · ${canAccess('VP')?'All deals':'Your deals only'}`;
+
+  // Recent list
+  const rl=document.getElementById('recent-list');
+  rl.innerHTML=!myDeals.length?`<div class="empty"><div class="ei">◈</div><div class="el">No screens yet</div></div>`
+    :myDeals.slice(0,6).map(d=>`<div class="deal-mini" onclick="openMod('${d.id}')">
+      <div><div class="dm-name">${d.name}</div><div class="dm-analyst">${d.analyst}</div></div>
+      <span class="tag t-${d.seg}">${sS(d.seg)}</span>
+      <span class="tag t-${d.verdict}">${vS(d.verdict)}</span>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);">${fD(d.date)}</span>
+    </div>`).join('');
+
+  const sC={debt:0,pe:0,cis:0,reit:0};myDeals.forEach(d=>sC[d.seg]=(sC[d.seg]||0)+1);
+  const sCols={debt:'#00BFFF',pe:'#FFD700',cis:'#00FF00',reit:'#FF3333'};
+  const sN={debt:'Debt & DCM',pe:'Private Equity',cis:'CIS',reit:'REIT'};
+  document.getElementById('seg-dist').innerHTML=Object.entries(sC).map(([k,n])=>`<div class="dist-item"><div class="dist-meta"><span class="dist-n">${sN[k]}</span><span class="dist-c">${n}</span></div><div class="dist-track"><div class="dist-fill" style="width:${tot?Math.round(n/tot*100):0}%;background:${sCols[k]};"></div></div></div>`).join('');
+  const vCols2={proceed:'#00FF00',caution:'#FFD700',decline:'#FF3333'};
+  const vN={proceed:'Proceed',caution:'Conditional',decline:'Declined'};
+  document.getElementById('verd-dist').innerHTML=[['proceed',pro],['caution',cau],['decline',dec]].map(([k,n])=>`<div class="dist-item"><div class="dist-meta"><span class="dist-n">${vN[k]}</span><span class="dist-c">${n}</span></div><div class="dist-track"><div class="dist-fill" style="width:${tot?Math.round(n/tot*100):0}%;background:${vCols2[k]};"></div></div></div>`).join('');
+
+  // Rate snap
+  document.getElementById('rate-snap').innerHTML=[
+    ['Policy Rate',macro.policy+'%','#FF6600'],
+    ['91-Day T-Bill',macro.t91+'%','#FF69B4'],
+    ['Lending Rate',macro.lend+'%','#FFD700'],
+    ['CPI Inflation',macro.cpi+'%','#FF3333'],
+    ['GDP Growth',macro.gdp+'%','#00FF00'],
+    ['GHS/USD',macro.usd,'#00BFFF'],
+  ].map(([n,v,c])=>`<div class="rate-row"><div class="rr-name">${n}</div><div class="rr-val" style="color:${c};">${v}</div></div>`).join('');
+
+  // Bar chart
+  const bars=[{l:'Proceed',v:pro,c:'#00FF00'},{l:'Caution',v:cau,c:'#FFD700'},{l:'Decline',v:dec,c:'#FF3333'}];
+  const maxV=Math.max(...bars.map(b=>b.v),1);
+  document.getElementById('verdict-chart').innerHTML=`<div class="chart-label">Deal Verdicts</div><div class="bar-chart">${bars.map(b=>`<div class="bar-col"><div class="bar-rect" style="background:${b.c};height:${Math.round((b.v/maxV)*100)}%;opacity:.8;"><div class="bar-val">${b.v}</div></div><div class="bar-lbl">${b.l}</div></div>`).join('')}</div>`;
+
+  // Impl
+  const spread=macro.lend-macro.t91;
+  document.getElementById('dash-impl').innerHTML=`
+    <div class="impl"><div class="impl-hd"><div class="impl-title">Min Debt Yield</div></div><div class="impl-body">IG: <strong style="color:var(--org);">${(macro.t91+1.5).toFixed(1)}%–${(macro.t91+3).toFixed(1)}%</strong>. Sub-IG: <strong style="color:var(--yel);">${(macro.t91+3).toFixed(1)}%–${(macro.t91+6).toFixed(1)}%</strong></div></div>
+    <div class="impl"><div class="impl-hd"><div class="impl-title">PE Hurdle Rate</div></div><div class="impl-body">Buyout: <strong style="color:var(--org);">${(macro.policy+5).toFixed(0)}%–${(macro.policy+8).toFixed(0)}%</strong>. Growth: <strong style="color:var(--org);">${(macro.policy+8).toFixed(0)}%–${(macro.policy+12).toFixed(0)}%</strong></div></div>
+    <div class="impl"><div class="impl-hd"><div class="impl-title">REIT Yield Floor</div></div><div class="impl-body">Min dividend yield: <strong style="color:var(--org);">${(macro.t91+1).toFixed(1)}%</strong> to beat T-bill + illiquidity premium</div></div>`;
+}
+
+/* ── MACRO ── */
+function renderMacro(){
+  const m=macro;
+  document.getElementById('macro-asof').textContent=`As of ${m.date} · ${m.src}`;
+  const cards=[
+    {t:'BoG Policy Rate',v:m.policy+'%',s:'MPC Rate',c:'mc-org',chg:`${m.policy>27?'↑ Above':'↓ Below'} 27% prior`,},
+    {t:'Headline Inflation',v:m.cpi+'%',s:'CPI YoY',c:'mc-red',chg:m.cpi>20?'↑ Elevated':'↓ Declining',},
+    {t:'GDP Growth',v:m.gdp+'%',s:'Real GDP YoY',c:'mc-grn',chg:m.gdp>5?'↑ Above trend':'↓ Below trend',},
+    {t:'91-Day T-Bill',v:m.t91+'%',s:'Risk-free benchmark',c:'mc-mag',chg:`Spread to lend: +${(m.lend-m.t91).toFixed(1)}pp`,},
+    {t:'Avg Lending Rate',v:m.lend+'%',s:'Commercial bank avg',c:'mc-yel',chg:`Real: ${(m.lend-m.cpi).toFixed(1)}%`,},
+    {t:'GHS / USD',v:m.usd.toFixed(2),s:'Exchange rate',c:'mc-cyn',chg:'FX depreciation risk',},
+  ];
+  document.getElementById('macro-cards').innerHTML=cards.map(c=>`
+    <div class="mc ${c.c}">
+      <div class="mc-hd"><div><div class="mc-title">${c.t}</div><div class="mc-src">${c.s}</div></div><button class="mc-edit-btn" onclick="openMacroEdit()">Edit</button></div>
+      <div class="mc-val">${c.v}</div>
+      <div class="mc-chg ${c.chg.includes('↑')?'up':c.chg.includes('↓')?'dn':'fl'}">${c.chg}</div>
+    </div>`).join('');
+
+  const rates=[['Policy Rate','var(--org)',m.policy],['Interbank','var(--g2)',m.inter],['91D T-Bill','var(--mag)',m.t91],['182D T-Bill','var(--mag)',m.t182],['364D T-Bill','var(--mag)',m.t364],['2-Yr Bond','var(--cyn)',m.bond2],['Lending','var(--yel)',m.lend],['Real Rate (T91–CPI)','var(--grn)',+(m.t91-m.cpi).toFixed(1)]];
+  const mx=Math.max(...rates.map(r=>Math.abs(r[2])));
+  document.getElementById('rate-panel').innerHTML=rates.map(([n,col,v])=>`
+    <div class="rate-row">
+      <div class="rr-name">${n}</div>
+      <div class="rr-val" style="color:${col};">${v>0?'+':''}${v}%</div>
+      <div class="rr-bar"><div class="rr-fill" style="width:${Math.min(Math.abs(v)/mx*100,100)}%;background:${col};"></div></div>
+    </div>`).join('');
+
+  // Yield curve bars
+  const yc=[{l:'91D',v:m.t91},{l:'182D',v:m.t182},{l:'364D',v:m.t364},{l:'2Y',v:m.bond2},{l:'Lend',v:m.lend},{l:'CPI',v:m.cpi},{l:'GDP',v:m.gdp}];
+  const ym=Math.max(...yc.map(x=>x.v));
+  document.getElementById('yield-chart').innerHTML=`<div class="chart-label">Ghana Rate Structure (%)</div><div class="bar-chart">${yc.map((x,i)=>{const c=['#FF69B4','#FF69B4','#FF69B4','#00BFFF','#FFD700','#FF3333','#00FF00'][i];return`<div class="bar-col"><div class="bar-rect" style="background:${c};height:${Math.round((x.v/ym)*100)}%;opacity:.8;"><div class="bar-val" style="color:${c};">${x.v}</div></div><div class="bar-lbl">${x.l}</div></div>`;}).join('')}</div>`;
+
+  // Impl
+  document.getElementById('screen-impl').innerHTML=[
+    [`Debt Min Yield`,`IG: <strong style="color:var(--org);">${(m.t91+1.5).toFixed(2)}%–${(m.t91+3).toFixed(2)}%</strong> · Sub-IG: ${(m.t91+3).toFixed(2)}%–${(m.t91+6).toFixed(2)}%`,'ib-mod'],
+    [`PE Hurdle Rate`,`Buyout: <strong style="color:var(--org);">${(m.policy+5).toFixed(0)}%–${(m.policy+8).toFixed(0)}%</strong> · Growth: ${(m.policy+8).toFixed(0)}%–${(m.policy+12).toFixed(0)}%`,'ib-mod'],
+    [`CIS Sharpe Rf`,`Risk-free for Sharpe = <strong style="color:var(--org);">${m.t91}%</strong>. Alpha floor: ≥${(m.t91+2).toFixed(1)}%`,'ib-ok'],
+    [`REIT Yield Floor`,`Min yield: <strong style="color:var(--org);">${(m.t91+1).toFixed(1)}%</strong>. Cap rate floor (Grade-B): ~${(m.t91-17).toFixed(1)}%–${(m.t91-15).toFixed(1)}%`,'ib-ok'],
+    [`FX Risk`,`GHS/USD: <strong style="color:var(--org);">${m.usd}</strong>. Stress-test ICR at +15%–25% GHS depreciation per annum`,'ib-tight'],
+  ].map(([t,b,bc])=>`<div class="impl"><div class="impl-hd"><div class="impl-title">${t}</div><span class="impl-badge ${bc}">${bc==='ib-tight'?'HIGH RISK':bc==='ib-mod'?'ELEVATED':'NOTE'}</span></div><div class="impl-body">${b}</div></div>`).join('');
+
+  // Spread
+  const spreads=[
+    ['T91 vs Policy',(m.t91-m.policy).toFixed(2)+'pp','Treasury above/below policy'],
+    ['Real Rate (T91–CPI)',(m.t91-m.cpi).toFixed(2)+'pp','Positive = positive real rate'],
+    ['Lend–T91 Spread',(m.lend-m.t91).toFixed(2)+'pp','Bank intermediation markup'],
+    ['2Y–T91 Slope',(m.bond2-m.t91).toFixed(2)+'pp','Yield curve steepness'],
+    ['GDP vs Lending',(m.gdp-m.lend).toFixed(2)+'pp','Negative = credit drag on growth'],
+  ];
+  document.getElementById('spread-grid').innerHTML=spreads.map(([n,v,d])=>{
+    const pos=parseFloat(v)>=0;
+    return`<div class="impl" style="border-left-color:${pos?'var(--grn)':'var(--red)'}"><div class="impl-hd"><div class="impl-title" style="color:var(--wht);">${n}</div><span class="impl-badge" style="background:${pos?'var(--grn-d)':'var(--red-d)'};color:${pos?'var(--grn)':'var(--red)'};border:1px solid ${pos?'rgba(0,255,0,.2)':'rgba(255,51,51,.2)'};">${v}</span></div><div class="impl-body">${d}</div></div>`;
+  }).join('');
+}
+
+function openMacroEdit(){
+  const m=macro;
+  ['policy','t91','t182','t364','bond2','lend','inter','cpi','gdp','usd','gbp','ca'].forEach(k=>{const el=document.getElementById('m_'+k);if(el)el.value=m[k];});
+  document.getElementById('m_date').value=m.date;
+  document.getElementById('m_src').value=m.src;
+  document.getElementById('macro-modal').classList.add('open');
+}
+function closeMacroMod(e){if(!e||e.target===document.getElementById('macro-modal'))document.getElementById('macro-modal').classList.remove('open');}
+function saveMacro(){
+  ['policy','t91','t182','t364','bond2','lend','inter','cpi','gdp','usd','gbp','ca'].forEach(k=>{const v=parseFloat(document.getElementById('m_'+k)?.value);if(!isNaN(v))macro[k]=v;});
+  macro.date=document.getElementById('m_date').value||macro.date;
+  macro.src=document.getElementById('m_src').value||macro.src;
+  let hist=JSON.parse(localStorage.getItem('isf_macro_hist')||'[]');
+  hist.push({...macro,savedAt:new Date().toISOString()});
+  localStorage.setItem('isf_macro_hist',JSON.stringify(hist));
+  saves();closeMacroMod();renderMacro();renderDashboard();toast('Macro updated','s');
+}
+
+/* ── DOCUMENT INTELLIGENCE — Regex Extractor ── */
+const SAMPLES={
+  debt:`AUDITED FINANCIAL STATEMENTS FY2024 — Tema Steel & Manufacturing Ltd
+Revenue: GHS 482,000,000
+EBITDA: GHS 125,320,000 (margin 26.0%)
+EBIT: GHS 96,800,000
+Interest Expense: GHS 31,200,000
+Net Income after Tax: GHS 48,600,000
+Free Cash Flow from Operations: GHS 68,400,000
+Total Debt (Long-term + Short-term): GHS 390,000,000
+Total Equity (Book Value): GHS 315,000,000`,
+  pe:`INVESTMENT MEMORANDUM — Series B Growth Equity
+Company: Accra FinTech Solutions Ltd
+Enterprise Value (pre-money): GHS 720,000,000
+EBITDA (LTM): GHS 85,000,000
+Revenue (LTM): GHS 420,000,000
+Net Income: GHS 42,500,000
+Equity Value: GHS 340,000,000
+Revenue Growth YoY: 34%
+ROIC: 21.5%`,
+  cis:`FUND FACT SHEET Q4 2024 — GCB Balanced Growth Fund
+AUM / NAV: GHS 285,000,000
+1-Year Return: 31.4%
+Benchmark Return: 27.8%
+Fund Volatility (Std Dev): 9.2%
+Total Expense Ratio: 1.65%
+Maximum Drawdown: 14.2%`,
+  reit:`REIT PROSPECTUS — Accra Commercial REIT
+FFO: GHS 38,500,000
+Market Capitalisation: GHS 462,000,000
+Annual Distribution Per Unit: GHS 0.78
+Unit Price: GHS 10.50
+Net Asset Value: GHS 445,000,000
+Total Borrowings: GHS 218,000,000
+Portfolio Value (Total Assets): GHS 680,000,000
+Occupancy Rate: 87.3%`
+};
+
+function loadSample(t){document.getElementById('doc-txt').value=SAMPLES[t];document.getElementById('doc-seg').value=t;document.getElementById('doc-name').value={debt:'Tema Steel & Manufacturing',pe:'Accra FinTech Solutions',cis:'GCB Balanced Growth Fund',reit:'Accra Commercial REIT'}[t];}
+function dov(e){e.preventDefault();document.getElementById('drop-zone').classList.add('over');}
+function dol(){document.getElementById('drop-zone').classList.remove('over');}
+function dod(e){e.preventDefault();dol();const f=e.dataTransfer.files[0];if(f){const r=new FileReader();r.onload=ev=>{document.getElementById('doc-txt').value=ev.target.result;};r.readAsText(f);}}
+function handleFile(e){const f=e.target.files[0];if(f){const r=new FileReader();r.onload=ev=>{document.getElementById('doc-txt').value=ev.target.result;};r.readAsText(f);}}
+
+// Robust regex extractor — works without API key
+function extractRegex(text,seg){
+  const t=text.replace(/,/g,'');
+  function getNum(patterns){
+    for(const p of patterns){
+      const m=t.match(p);
+      if(m){
+        let v=parseFloat(m[1]);
+        // convert to millions if looks like full GHS number
+        if(v>1000000)v=v/1000000;
+        return v;
+      }
+    }
+    return null;
+  }
+  function getPct(patterns){
+    for(const p of patterns){
+      const m=t.match(p);
+      if(m)return parseFloat(m[1]);
+    }
+    return null;
+  }
+
+  if(seg==='debt'){
+    return{
+      name:text.match(/company[:\s]+([^\n]+)/i)?.[1]?.trim()||null,
+      revenue:getNum([/revenue[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/turnover[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      ebitda:getNum([/ebitda[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/earnings before interest.*?tax.*?dep[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      ebit:getNum([/ebit(?:da)?[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/operating (?:income|profit)[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      interest:getNum([/interest expense[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/finance cost[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/interest paid[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      fcf:getNum([/free cash flow[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/cash flow from operations[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/operating cash flow[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      debt:getNum([/total debt[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/borrowings[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/total borrowings[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      equity:getNum([/total equity[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/shareholders.{0,10}equity[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/book value[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    };
+  }
+  if(seg==='pe'){
+    return{
+      name:text.match(/company[:\s]+([^\n]+)/i)?.[1]?.trim()||null,
+      ev:getNum([/enterprise value[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/EV[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      ebitda:getNum([/ebitda[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      revenue:getNum([/revenue[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/turnover[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      net_income:getNum([/net income[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/profit after tax[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      equity_value:getNum([/equity value[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      growth:getPct([/revenue growth[:\s]+(\d+(?:\.\d+)?)\s*%/i,/revenue cagr[:\s]+(\d+(?:\.\d+)?)\s*%/i,/growth[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+      roic:getPct([/roic[:\s]+(\d+(?:\.\d+)?)\s*%/i,/return on invested capital[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+    };
+  }
+  if(seg==='cis'){
+    return{
+      name:text.match(/fund[:\s]+([^\n]+)/i)?.[1]?.trim()||null,
+      nav:getNum([/(?:aum|nav|net asset value|fund size)[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+      return_1y:getPct([/(?:1.year|annual|ytd).{0,10}return[:\s]+(\d+(?:\.\d+)?)\s*%/i,/return[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+      benchmark:getPct([/benchmark[:\s]+(\d+(?:\.\d+)?)\s*%/i,/index return[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+      std_dev:getPct([/(?:std|standard).{0,10}dev[:\s]+(\d+(?:\.\d+)?)\s*%/i,/volatility[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+      ter:getPct([/(?:ter|total expense ratio|expense ratio)[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+      mdd:getPct([/(?:max|maximum).{0,10}drawdown[:\s]+(\d+(?:\.\d+)?)\s*%/i,/drawdown[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+    };
+  }
+  // REIT
+  return{
+    name:text.match(/(?:reit|fund|company)[:\s]+([^\n]+)/i)?.[1]?.trim()||null,
+    ffo:getNum([/ffo[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/funds from operations[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    mkt_cap:getNum([/market cap[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/market capitalisation[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    dps:getNum([/(?:dps|distribution per unit|dividend per share)[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    price:getNum([/(?:unit price|share price)[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    nav:getNum([/net asset value[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i,/nav[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    debt:getNum([/(?:total debt|total borrowings|borrowings)[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    assets:getNum([/(?:total assets|portfolio value)[:\s]+(?:GHS\s*)?(\d+(?:\.\d+)?)/i]),
+    occupancy:getPct([/occupancy[:\s]+(\d+(?:\.\d+)?)\s*%/i]),
+  };
+}
+
+async function runExtract(){
+  const text=document.getElementById('doc-txt').value.trim();
+  const seg=document.getElementById('doc-seg').value;
+  const dname=document.getElementById('doc-name').value;
+  if(!text){toast('Paste financial data first','e');return;}
+
+  const panel=document.getElementById('doc-result');
+  panel.innerHTML=`<div style="display:flex;align-items:center;gap:10px;padding:20px;color:var(--g3);font-size:12px;"><div class="ai-spin"></div>Extracting metrics...</div>`;
+
+  // Try regex extraction first (always works)
+  const extracted=extractRegex(text,seg);
+  let aiSummary=null;
+
+  // Try AI if API key available
+  const apikey=cu?.apikey;
+  if(apikey){
+    try{
+      const segMap={debt:'Private Debt (extract: revenue, ebitda, ebit, interest expense, free cash flow, total debt, total equity in GHS millions)',pe:'Private Equity (extract: enterprise value, ebitda, revenue, net income, equity value, revenue growth %, roic %)',cis:'CIS Fund (extract: nav GHS mn, 1-year return %, benchmark return %, std deviation %, ter %, max drawdown %)',reit:'REIT (extract: ffo, market cap, dps, price, nav, debt, assets in GHS mn, occupancy %)'};
+      const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apikey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:`Extract financial metrics from this document for ${segMap[seg]}. Return JSON with numeric values in GHS millions for monetary figures, percentages as plain numbers. Also include "summary" field with 2-sentence overview. Return ONLY valid JSON.\n\n${text.slice(0,2000)}`}]})});
+      const data=await resp.json();
+      const raw=data.content?.[0]?.text||'{}';
+      const aiData=JSON.parse(raw.replace(/```json|```/g,'').trim());
+      // Merge AI data over regex (AI wins where present)
+      Object.entries(aiData).forEach(([k,v])=>{if(v!==null&&v!==undefined)extracted[k]=v;});
+      aiSummary=aiData.summary||null;
+    }catch(e){/* silently fall back to regex */}
+  }
+
+  // Fill screen fields
+  const fm={
+    debt:{revenue:'d_revenue',ebitda:'d_ebitda',ebit:'d_ebit',interest:'d_interest',fcf:'d_fcf',debt:'d_debt',equity:'d_equity'},
+    pe:{ev:'pe_ev',ebitda:'pe_ebitda',revenue:'pe_rev',net_income:'pe_ni',equity_value:'pe_eq',growth:'pe_growth',roic:'pe_roic'},
+    cis:{nav:'cis_nav',return_1y:'cis_ret',benchmark:'cis_bench',std_dev:'cis_std',ter:'cis_ter',mdd:'cis_mdd'},
+    reit:{ffo:'reit_ffo',mkt_cap:'reit_mc',dps:'reit_dps',price:'reit_px',nav:'reit_nav',debt:'reit_debt',assets:'reit_assets',occupancy:'reit_occ'}
+  };
+  const segEl=document.getElementById('sc-seg');if(segEl){segEl.value=seg;switchSeg(seg);}
+  const nameEl=document.getElementById('sc-name');if(nameEl&&(dname||extracted.name))nameEl.value=dname||extracted.name;
+  let filled=0;
+  Object.entries(fm[seg]||{}).forEach(([k,fid])=>{if(extracted[k]!=null){const el=document.getElementById(fid);if(el){el.value=Math.round(extracted[k]*100)/100;filled++;}}});
+
+  const lbl={
+    debt:{revenue:'Revenue (GHS mn)',ebitda:'EBITDA (GHS mn)',ebit:'EBIT (GHS mn)',interest:'Interest Expense (GHS mn)',fcf:'Free Cash Flow (GHS mn)',debt:'Total Debt (GHS mn)',equity:'Total Equity (GHS mn)'},
+    pe:{ev:'Enterprise Value (GHS mn)',ebitda:'EBITDA (GHS mn)',revenue:'Revenue (GHS mn)',net_income:'Net Income (GHS mn)',equity_value:'Equity Value (GHS mn)',growth:'Revenue Growth (%)',roic:'ROIC (%)'},
+    cis:{nav:'Fund NAV (GHS mn)',return_1y:'1-Year Return (%)',benchmark:'Benchmark Return (%)',std_dev:'Std Deviation (%)',ter:'TER (%)',mdd:'Max Drawdown (%)'},
+    reit:{ffo:'FFO (GHS mn)',mkt_cap:'Market Cap (GHS mn)',dps:'Annual DPS (GHS)',price:'Share Price (GHS)',nav:'NAV (GHS mn)',debt:'Total Debt (GHS mn)',assets:'Total Assets (GHS mn)',occupancy:'Occupancy Rate (%)'}
+  };
+
+  panel.innerHTML=`
+    ${aiSummary?`<div style="background:var(--bg3);border:1px solid var(--b1);padding:10px 12px;margin-bottom:12px;font-size:11px;color:var(--g2);line-height:1.7;"><span style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--org);letter-spacing:.14em;">AI SUMMARY  </span>${aiSummary}</div>`:''}
+    ${!apikey?`<div class="api-key-notice">ℹ Regex extraction active. Add Anthropic API key in your profile for enhanced AI extraction.</div>`:''}
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--g3);margin-bottom:10px;">${filled} values extracted · ${Object.keys(fm[seg]||{}).length-filled} not found in text</div>
+    ${Object.entries(lbl[seg]||{}).map(([k,l])=>{const v=extracted[k];const cls=v!=null?'emc-hi':'emc-lo';const lbl2=v!=null?'FOUND':'NOT FOUND';return`<div class="em-row"><div class="em-lbl">${l}</div><div class="em-val">${v!=null?v:'—'}</div><span class="em-conf ${cls}">${lbl2}</span></div>`;}).join('')}
+    <div style="margin-top:14px;display:flex;gap:8px;">
+      <button class="btn primary" style="flex:1;" onclick="nav('screen',document.querySelector('[data-view=screen]'));setTimeout(runScreen,200);">▶ Run Screen</button>
+    </div>`;
+  toast(`${filled} metrics extracted`,'s');
+}
+
+/* ── LIBRARY ── */
+function setF(f,btn){libF=f;document.querySelectorAll('.fchip').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderLib();}
+function renderLib(){
+  if(!cu)return;
+  const q=(document.getElementById('lib-q')?.value||'').toLowerCase();
+  let fl=canAccess('VP')?deals:deals.filter(d=>d.uid===cu.id);
+  if(['debt','pe','cis','reit'].includes(libF))fl=fl.filter(d=>d.seg===libF);
+  else if(['proceed','caution','decline'].includes(libF))fl=fl.filter(d=>d.verdict===libF);
+  if(q)fl=fl.filter(d=>d.name.toLowerCase().includes(q)||d.analyst?.toLowerCase().includes(q)||d.sector?.toLowerCase().includes(q)||d.uname?.toLowerCase().includes(q));
+  const c=document.getElementById('lib-content');
+  if(!fl.length){c.innerHTML=`<div class="empty"><div class="ei">▣</div><div class="el">No matching records</div></div>`;return;}
+  c.innerHTML=`<table class="dt"><thead><tr><th>Deal / Fund</th><th>Segment</th><th>Sector</th><th>Score</th><th>Verdict</th><th>Stage</th><th>By</th><th>Date</th><th></th></tr></thead><tbody>
+    ${fl.map(d=>`<tr onclick="openMod('${d.id}')">
+      <td><div class="dt-n">${d.name}</div><div class="dt-a">${d.analyst}</div></td>
+      <td><span class="tag t-${d.seg}">${sS(d.seg)}</span></td>
+      <td style="font-size:10px;color:var(--g3);">${d.sector||'—'}</td>
+      <td><div class="dt-sc"><span>${d.pass}</span>P / ${d.warn}W / ${d.fail}F</div></td>
+      <td><span class="tag t-${d.verdict}">${vS(d.verdict)}</span></td>
+      <td><span class="tag t-${d.stage}">${stL(d.stage)}</span></td>
+      <td style="font-size:10px;color:var(--g3);">${d.uname||d.analyst}</td>
+      <td class="dt-d">${fD(d.date)}</td>
+      <td><div class="row-acts">
+        ${canAccess('Associate')?`<button class="ra" onclick="memoFromLib('${d.id}',event)">Memo</button>`:''}
+        ${(canAccess('VP')||d.uid===cu?.id)?`<button class="ra del" onclick="delDeal('${d.id}',event)">Del</button>`:''}
+      </div></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+function delDeal(id,e){e.stopPropagation();deals=deals.filter(d=>d.id!==id);saves();renderLib();toast('Removed','s');}
+
+/* ── MODAL ── */
+function openMod(id){
+  const d=deals.find(x=>x.id===id);if(!d)return;
+  curMod=id;
+  document.getElementById('mod-title').textContent=d.name;
+  document.getElementById('mod-sub').innerHTML=`${sL(d.seg)} · ${d.sector||'—'} · ${d.analyst} · ${fD(d.date)}`;
+  document.getElementById('mod-del').onclick=()=>{delDeal(d.id,{stopPropagation:()=>{}});closeMod();};
+  document.getElementById('mod-memo-btn').style.display=canAccess('Associate')?'':'none';
+  document.getElementById('mod-body').innerHTML=`
+    <div class="d-grid">
+      <div class="d-item"><div class="d-lbl">Verdict</div><div class="d-val"><span class="tag t-${d.verdict}" style="font-size:10px;">${vL(d.verdict)}</span></div></div>
+      <div class="d-item"><div class="d-lbl">Stage</div><div class="d-val"><span class="tag t-${d.stage}">${stL(d.stage)}</span></div></div>
+      <div class="d-item"><div class="d-lbl">Score</div><div class="d-val" style="font-family:'IBM Plex Mono',monospace;">${d.pass}P / ${d.warn}W / ${d.fail}F</div></div>
+    </div>
+    <table class="mt" style="margin-bottom:12px;"><thead><tr><th>Metric</th><th>Value</th><th>Status</th><th>Pass</th><th>Watch</th><th>Flag</th></tr></thead>
+    <tbody>${d.metrics.map(m=>`<tr class="r${m.st[0]}"><td><div class="mn">${m.name}</div><div class="mf">${m.f}</div></td><td><span class="mv">${m.fmt}</span></td><td><span class="m-s ms-${m.st}">${m.st.toUpperCase()}</span></td><td class="mr">${m.pass}</td><td class="mr">${m.watch}</td><td class="mr" style="color:var(--red);opacity:.8;">${m.flag}</td></tr>`).join('')}</tbody></table>
+    ${d.notes?`<div style="background:var(--bg1);border:1px solid var(--b1);padding:12px;font-size:12px;color:var(--g2);line-height:1.8;">${d.notes}</div>`:''}
+    ${d.macroSnap?`<div style="margin-top:10px;font-size:9px;color:var(--g3);font-family:'IBM Plex Mono',monospace;">Macro at screening: Policy ${d.macroSnap.policy}% · T-91 ${d.macroSnap.t91}% · CPI ${d.macroSnap.cpi}% · ${d.macroSnap.date}</div>`:''}`;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeMod(e){if(!e||e.target===document.getElementById('modal-bg'))document.getElementById('modal-bg').classList.remove('open');}
+function memoFromMod(){closeMod();popMemoSel();document.getElementById('memo-sel').value=curMod;genMemo();nav('memo',document.querySelector('[data-view=memo]'));}
+function memoFromLib(id,e){e.stopPropagation();popMemoSel();document.getElementById('memo-sel').value=id;genMemo();nav('memo',document.querySelector('[data-view=memo]'));}
+
+/* ── MEMO ── */
+function popMemoSel(){
+  const sel=document.getElementById('memo-sel');const cur=sel.value;
+  const myD=canAccess('VP')?deals:deals.filter(d=>d.uid===cu?.id);
+  sel.innerHTML='<option value="">— select saved deal —</option>'+myD.map(d=>`<option value="${d.id}">${d.name} (${sS(d.seg)} · ${fD(d.date)})</option>`).join('');
+  if(cur)sel.value=cur;
+  const by=document.getElementById('memo-by');if(by&&!by.value&&cu)by.value=cu.name;
+}
+function previewMemo(){if(document.getElementById('memo-sel').value)genMemo();}
+function genMemo(){
+  const id=document.getElementById('memo-sel').value;
+  if(!id){document.getElementById('memo-out').innerHTML=`<div class="empty"><div class="ei">✦</div><div class="el">Select a deal</div></div>`;return;}
+  const d=deals.find(x=>x.id===id);if(!d)return;
+  const by=document.getElementById('memo-by').value||cu?.name||'Investment Team';
+  const to=document.getElementById('memo-to').value||'Investment Committee';
+  const notes=document.getElementById('memo-notes').value;
+  let rec=document.getElementById('memo-rec').value;
+  if(rec==='auto')rec=d.verdict==='proceed'?'approve':d.verdict==='caution'?'conditional':'decline';
+  const rLbl={approve:'APPROVE',conditional:'CONDITIONAL APPROVAL — Subject to Conditions',decline:'RECOMMEND DECLINE',defer:'DEFER — Further Due Diligence Required'};
+  const rCol={approve:'var(--grn)',conditional:'var(--yel)',decline:'var(--red)',defer:'var(--cyn)'};
+  const fm=d.metrics.filter(m=>m.st==='fail');const wm=d.metrics.filter(m=>m.st==='warn');const m=d.macroSnap||macro;
+  document.getElementById('memo-out').innerHTML=`
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.2em;color:var(--g3);margin-bottom:4px;">CONFIDENTIAL — INVESTMENT COMMITTEE MEMORANDUM</div>
+    <h2>${d.name}</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+      ${[['TO',to],['FROM',by],['DATE',fD(d.date)],['ASSET CLASS',sL(d.seg)],['SECTOR',d.sector||'—'],['ANALYST',d.analyst]].map(([k,v])=>`<div style="background:var(--bg3);border:1px solid var(--b1);padding:8px 10px;"><div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--g3);margin-bottom:3px;">${k}</div><div style="font-size:12px;font-weight:500;color:var(--wht);">${v}</div></div>`).join('')}
+    </div>
+    <div style="background:rgba(0,0,0,.3);border:1px solid var(--b1);border-left:3px solid ${rCol[rec]};padding:12px;margin-bottom:18px;">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--g3);margin-bottom:4px;">RECOMMENDATION</div>
+      <div style="font-size:14px;font-weight:700;color:${rCol[rec]};font-family:'IBM Plex Mono',monospace;">${rLbl[rec]}</div>
+    </div>
+    <h2>1. Quantitative Screen</h2>
+    <p>Initial screen: <strong>${d.pass} PASS</strong>, <strong>${d.warn} WATCH</strong>, <strong>${d.fail} FLAG</strong> across ${d.total} metrics. Composite score: ${d.score||'—'}/100.</p>
+    <table><thead><tr><th>Metric</th><th>Value</th><th>Status</th><th>Threshold</th><th>Note</th></tr></thead>
+    <tbody>${d.metrics.map(m=>`<tr><td>${m.name}</td><td style="font-family:'IBM Plex Mono',monospace;">${m.fmt}</td><td style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:${m.st==='pass'?'var(--grn)':m.st==='warn'?'var(--yel)':'var(--red)'};">${m.st.toUpperCase()}</td><td style="font-family:'IBM Plex Mono',monospace;font-size:9px;">${m.pass}</td><td>${m.note}</td></tr>`).join('')}</tbody></table>
+    ${fm.length?`<h2>2. Key Risk Flags</h2>${fm.map(m=>`<p><strong>${m.name}:</strong> ${m.fmt} (flag at ${m.flag}). ${m.note}</p>`).join('')}`:''}
+    ${wm.length?`<h2>3. Watch Items</h2>${wm.map(m=>`<p><strong>${m.name}:</strong> ${m.fmt} in watch range. Continued monitoring required.</p>`).join('')}`:''}
+    <h2>${fm.length?'4':'3'}. Macro Context</h2>
+    <p>Policy Rate: <strong>${m.policy}%</strong> · T-Bill: <strong>${m.t91}%</strong> · Lending: <strong>${m.lend||macro.lend}%</strong> · CPI: <strong>${m.cpi}%</strong> · GDP: <strong>${m.gdp||macro.gdp}%</strong> (as of ${m.date}). High-rate environment elevates minimum return thresholds.</p>
+    ${d.notes?`<h2>Analyst Commentary</h2><p>${d.notes}</p>`:''}
+    ${notes?`<h2>Additional Notes</h2><p>${notes}</p>`:''}
+    <h2>Next Steps</h2>
+    <p>${rec==='approve'?'Proceed to full legal documentation, confirmatory due diligence, and investment execution.':rec==='conditional'?`Approval subject to resolution of ${fm.concat(wm).map(m=>m.name).join(', ')} concerns. Require structural mitigants.`:rec==='decline'?'Decline. Document rationale. Return to originator for material restructuring.':'Defer. Additional due diligence required before IC submission.'}</p>
+    <div style="margin-top:24px;border-top:1px solid var(--b1);padding-top:10px;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);">Generated by ISF PRO · ${by} · ${new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'})} · CONFIDENTIAL</div>`;
+}
+
+/* ── ADMIN ── */
+function renderAdmin(){
+  if(!canAccess('Director')){document.getElementById('view-admin').innerHTML='<div class="empty"><div class="ei">⊞</div><div class="el">Director+ access required</div></div>';return;}
+  document.getElementById('admin-stats').innerHTML=[
+    {l:'Total Users',v:users.length,c:'var(--org)'},
+    {l:'Total Deals',v:deals.length,c:'var(--grn)'},
+    {l:'This Month',v:deals.filter(d=>new Date(d.date).getMonth()===new Date().getMonth()).length,c:'var(--cyn)'},
+  ].map(s=>`<div class="admin-stat"><div class="as-val" style="color:${s.c};">${s.v}</div><div class="as-lbl">${s.l}</div></div>`).join('');
+
+  // Analyst breakdown
+  const ab={};deals.forEach(d=>{const k=d.uname||d.analyst;ab[k]=(ab[k]||{n:0,p:0,c:0,d:0});ab[k].n++;if(d.verdict==='proceed')ab[k].p++;else if(d.verdict==='caution')ab[k].c++;else ab[k].d++;});
+  document.getElementById('analyst-breakdown').innerHTML=`<div style="overflow:hidden;">${Object.entries(ab).map(([n,s])=>`<div class="rate-row"><div class="rr-name">${n}</div><span class="tag t-proceed" style="font-size:8px;">${s.p}P</span><span class="tag t-caution" style="font-size:8px;">${s.c}W</span><span class="tag t-decline" style="font-size:8px;">${s.d}F</span><div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--g3);">${s.n} total</div></div>`).join('')||'<div class="empty"><div class="el">No deals yet</div></div>'}</div>`;
+
+  // User table
+  document.getElementById('user-table').innerHTML=`<div>${users.map(u=>`<div class="user-row">
+    <div class="ur-avatar">${u.name[0].toUpperCase()}</div>
+    <div class="ur-info"><div class="ur-name">${u.name}</div><div class="ur-email">${u.email} · ${u.firm}</div></div>
+    <div class="ur-acts">
+      <select class="ur-role-sel" onchange="changeRole('${u.id}',this.value)" ${u.id===cu.id?'disabled':''}>
+        ${ROLE_ORDER.map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${r}</option>`).join('')}
+      </select>
+      ${u.id!==cu.id&&canAccess('MD')?`<button class="btn sm danger" onclick="removeUser('${u.id}')">Remove</button>`:''}
+      ${u.id===cu.id?`<span style="font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--org);padding:2px 6px;">(YOU)</span>`:''}
+    </div>
+  </div>`).join('')}</div>`;
+}
+function changeRole(uid,role){const u=users.find(x=>x.id===uid);if(u){u.role=role;saves();toast(`${u.name} → ${role}`,'s');}}
+function removeUser(uid){if(!confirm('Remove user?'))return;users=users.filter(u=>u.id!==uid);saves();renderAdmin();toast('User removed','s');}
+
+/* ── REFERENCE ── */
+const REF={
+  'Private Debt & DCM':{color:'#00BFFF',rows:[['ICR','EBIT/Interest','≥ 2.5×','1.5×–2.4×','< 1.5×'],['DSCR','FCF/Debt Service','≥ 1.25×','1.0×–1.24×','< 1.0×'],['Net Leverage','Net Debt/EBITDA','≤ 3.0×','3.0×–4.5×','> 4.5×'],['D/E Ratio','Debt/Equity','≤ 1.5×','1.5×–2.5×','> 2.5×'],['FCF Coverage','FCF/Total Debt','≥ 15%','8%–14%','< 8%'],['EBITDA Margin','EBITDA/Revenue','≥ 25%','15%–24%','< 15%'],['LTV (Secured)','Loan/Collateral','≤ 60%','60%–75%','> 80%'],['Covenant Headroom','Distance to breach','≥ 20%','10%–19%','< 10%']]},
+  'Private Equity':{color:'#FFD700',rows:[['EV/EBITDA','EV/EBITDA','≤ 7.0×','7×–12×','> 12×'],['P/E Ratio','Equity/Net Income','≤ 10×','10×–20×','> 25×'],['EV/Revenue','EV/Revenue','≤ 1.5×','1.5×–3×','> 4×'],['Revenue CAGR','YoY Growth','≥ 20%','10%–19%','< 10%'],['IRR (Buyout)','Equity IRR','≥ 25%','20%–24%','< 18%'],['ROIC','Return/Invested Capital','≥ 20%','12%–19%','< 12%'],['P/Book','Equity/Book Value','≤ 1.0×','1.0×–2.5×','> 3.0×'],['Mgmt Ownership','Management Equity','≥ 10%','5%–10%','< 5%']]},
+  'CIS':{color:'#00FF00',rows:[['Alpha','Return – Benchmark','≥ +3%','0%–3%','< 0%'],['Sharpe Ratio','(Ret–Rf)/StdDev','≥ 1.0','0.5–0.99','< 0.5'],['TER','Costs/Avg NAV','≤ 1.0%','1.0%–2.0%','> 2.5%'],['Max Drawdown','Peak-to-Trough','≤ 10%','10%–25%','> 25%'],['AUM','Fund Size (GHS mn)','≥ 50mn','20–50mn','< 20mn'],['Concentration','Top-10/AUM','≤ 40%','40%–60%','> 60%'],['3yr Consistency','Benchmark beats','3/3 yrs','2/3 yrs','1/3 or less']]},
+  'REIT':{color:'#FF3333',rows:[['P/FFO','Mkt Cap/FFO','≤ 12×','12×–18×','> 20×'],['Div Yield','DPS/Price','≥ 8%','5%–7.9%','< 5%'],['P/NAV','Mkt Cap/NAV','≤ 0.9×','0.9×–1.1×','> 1.2×'],['REIT LTV','Debt/Assets','≤ 35%','35%–50%','> 50%'],['Occupancy','Leased/Total','≥ 90%','80%–89%','< 80%'],['WALE','Wtd Avg Lease Expiry','≥ 5 yrs','3–5 yrs','< 3 yrs'],['Cap Rate (Ghana)','NOI/Property Value','8%–12%','6%–7.9%','< 5%'],['FFO Payout','Dividends/FFO','75%–90%','> 95%','< 65%']]}
+};
+function renderRef(){
+  document.getElementById('ref-content').innerHTML=Object.entries(REF).map(([seg,{color,rows}])=>`
+    <div class="ref-card">
+      <div class="ref-hd"><div class="ref-dot" style="background:${color};"></div><div class="ref-ct">${seg}</div></div>
+      <table class="ref-t"><thead><tr><th>Metric</th><th>Formula</th><th>Pass</th><th>Watch</th><th>Flag</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><td><div class="rn">${r[0]}</div><div class="rf2">${r[1]}</div></td><td class="rp">${r[2]}</td><td class="rw">${r[3]}</td><td class="rf3">${r[4]}</td></tr>`).join('')}</tbody></table>
+    </div>`).join('');
+}
+
+/* ── TOUR ── */
+const TOUR=[
+  {t:'Welcome to ISF PRO',b:'This quick tour shows you the key features. Navigate using the top bar — your role determines which tools are visible.',pos:{top:'60px',left:'50%',transform:'translateX(-50%)'}},
+  {t:'Screen a Deal',b:'Click "Screen" in the top nav. Select the asset class, enter financial inputs, and run the screen. PASS / WATCH / FLAG results appear instantly.',pos:{top:'60px',left:'200px'}},
+  {t:'Doc Intelligence',b:'Paste any financial statement or report. The extractor pulls all key metrics automatically and populates your screen.',pos:{top:'60px',left:'340px'}},
+  {t:'Macro Dashboard',b:'The Macro view shows live Ghana rates. All screening thresholds update dynamically — T-bill, policy rate, CPI all feed into your metric benchmarks.',pos:{top:'60px',left:'480px'}},
+  {t:'Deal Library',b:'Every saved screen is stored here. VPs and above see all team deals; Analysts see their own. Click any row for the full detail modal.',pos:{top:'60px',left:'580px'}},
+  {t:'IC Memo Generator',b:'Select any saved deal and generate a full IC memorandum — formatted for Investment Committee submission. Available to Associates and above.',pos:{top:'60px',left:'680px'}},
+];
+function startTour(){tourStep=0;showTourStep();}
+function showTourStep(){
+  const tip=document.getElementById('tour-tip');
+  const s=TOUR[tourStep];
+  document.getElementById('tt-title').textContent=s.t;
+  document.getElementById('tt-body').textContent=s.b;
+  document.getElementById('tt-step').textContent=`${tourStep+1} / ${TOUR.length}`;
+  Object.assign(tip.style,{display:'block',...s.pos});
+}
+function tourNext(){if(tourStep<TOUR.length-1){tourStep++;showTourStep();}else endTour();}
+function tourPrev(){if(tourStep>0){tourStep--;showTourStep();}}
+function endTour(){document.getElementById('tour-tip').style.display='none';}
+
+/* ── INIT ── */
+renderQuickUsers();
+renderRef();
+// Auto-login if returning
+const storedCU=localStorage.getItem('isf_cu');
+if(storedCU){const u=users.find(x=>x.id===storedCU);if(u){loginUser(u);}}
+</script>
+</body>
+</html>
